@@ -1,0 +1,39 @@
+name: Rename app display name to ARTA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  rename-display-name:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out ARTA
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Change only the app display labels
+        run: |
+          FILE="android-client/TMessagesProj/src/main/res/values/strings.xml"
+          test -f "$FILE"
+          sed -i 's/<string name="AppName">Telegram<\/string>/<string name="AppName">ARTA<\/string>/' "$FILE"
+          sed -i 's/<string name="AppNameBeta">Telegram Beta<\/string>/<string name="AppNameBeta">ARTA Beta<\/string>/' "$FILE"
+          grep -nE 'name="AppName(Beta)?"' "$FILE"
+
+      - name: Commit display-name change
+        run: |
+          git add android-client/TMessagesProj/src/main/res/values/strings.xml
+          if git diff --cached --quiet; then
+            echo "No display-name changes were needed."
+            exit 0
+          fi
+          git commit -m "Rename Android app display label to ARTA"
+          git push origin HEAD:main
