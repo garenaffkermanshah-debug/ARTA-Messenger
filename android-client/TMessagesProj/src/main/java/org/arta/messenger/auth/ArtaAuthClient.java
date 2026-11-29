@@ -69,6 +69,20 @@ public final class ArtaAuthClient {
         return post("/auth/v1/verify", body);
     }
 
+    /** Refreshes a Supabase session using its refresh token. */
+    public JSONObject refreshSession(String refreshToken) throws IOException {
+        if (refreshToken == null || refreshToken.trim().isEmpty()) {
+            throw new IllegalArgumentException("A refresh token is required");
+        }
+        JSONObject body = new JSONObject();
+        try {
+            body.put("refresh_token", refreshToken.trim());
+        } catch (Exception e) {
+            throw new IOException("Could not prepare session refresh", e);
+        }
+        return post("/auth/v1/token?grant_type=refresh_token", body);
+    }
+
     private JSONObject post(String path, JSONObject body) throws IOException {
         HttpURLConnection connection = null;
         try {
