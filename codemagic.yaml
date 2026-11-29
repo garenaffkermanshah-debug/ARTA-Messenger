@@ -3,25 +3,50 @@ workflows:
     name: ARTA Android Debug APK
     max_build_duration: 120
     instance_type: mac_mini_m2
+    working_directory: android-client
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.gradle/wrapper
     scripts:
-      - name: Accept Android SDK licenses and install required packages
+      - name: Configure Android SDK
         script: |
-          yes | sdkmanager --licenses
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
+          set -e
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          echo "sdk.dir=$SDK_ROOT" > local.properties
+          SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
+          if [ ! -x "$SDKMANAGER" ]; then
+            SDKMANAGER="$(command -v sdkmanager)"
+          fi
+          echo "Using Android SDK at: $SDK_ROOT"
+          java -version
+          "$SDKMANAGER" --version
+          yes | "$SDKMANAGER" --licenses
+          "$SDKMANAGER" "platforms;android-36" "build-tools;36.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
       - name: Create temporary debug signing key
         script: |
-          mkdir -p "$CM_BUILD_DIR/android-client/TMessagesProj/config"
+          set -e
+          mkdir -p TMessagesProj/config
           keytool -genkeypair -v \
-            -keystore "$CM_BUILD_DIR/android-client/TMessagesProj/config/release.keystore" \
+            -keystore TMessagesProj/config/release.keystore \
             -storepass android \
             -alias androidkey \
             -keypass android \
             -keyalg RSA -keysize 2048 -validity 10000 \
             -dname "CN=ARTA Debug,O=ARTA,C=US"
+      - name: Prepare Gradle memory for the free M2 machine
+        script: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("gradle.properties")
+          s = p.read_text()
+          s = s.replace("-Xmx8g", "-Xmx4g")
+          p.write_text(s)
+          PY
       - name: Build ARTA debug APK
         script: |
-          cd "$CM_BUILD_DIR/android-client"
+          set -e
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
+          ./gradlew --no-daemon --stacktrace --max-workers=2 :TMessagesProj_App:assembleAfatDebug
     artifacts:
-      - android-client/TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
+      - TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
