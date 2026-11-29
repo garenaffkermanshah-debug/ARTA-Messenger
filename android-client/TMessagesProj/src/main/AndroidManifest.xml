@@ -723,6 +723,12 @@
             android:label="ARTA"
             android:theme="@style/Theme.TMessages.Start" />
 
+        <activity
+            android:name="org.arta.messenger.auth.ArtaProfileActivity"
+            android:exported="false"
+            android:label="ARTA"
+            android:theme="@style/Theme.TMessages.Start" />
+
     </application>
 
 </manifest>
