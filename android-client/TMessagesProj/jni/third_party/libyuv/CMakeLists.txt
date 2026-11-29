@@ -248,5 +248,7 @@ install ( TARGETS ${ly_lib_shared} LIBRARY DESTINATION lib RUNTIME DESTINATION b
 install ( DIRECTORY ${PROJECT_SOURCE_DIR}/include/		DESTINATION include )
 
 # create the .deb and .rpm packages using cpack
-include ( CM_linux_packages.cmake )
+if(NOT ANDROID)
+  include ( CM_linux_packages.cmake )
+endif()
 
