@@ -104,3 +104,12 @@ The ARTA email login flow now exists as an isolated, registered screen and can b
 2. Add ARTA-owned conversation membership and message repositories with strict RLS checks.
 3. Build and install a debug APK; fix compile/runtime issues before connecting ARTA auth to the main app launch flow.
 4. Replace inherited Telegram network/session dependencies incrementally. Until then, the current chat interface is not yet using ARTA servers.
+
+
+## Text messaging API foundation — 2026-11-29
+
+- Added `ArtaMessagingRepository.java` with authenticated REST operations to load a bounded page of messages for a conversation and send a plain-text message.
+- The repository uses the ARTA Supabase project endpoint and the signed-in user's access token; it does not call Telegram MTProto.
+- The repository is not yet connected to a conversation list or chat screen. A conversation UUID must already exist.
+- Security depends on correct database RLS policies for message SELECT/INSERT and conversation membership. In particular, INSERT must verify that `sender_id = auth.uid()` and that the caller is a member of the target conversation. The client-supplied sender id is not trusted.
+- No live backend request, Gradle build, or Android device test has been performed.
