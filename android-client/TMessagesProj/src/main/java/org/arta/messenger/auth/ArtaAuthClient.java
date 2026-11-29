@@ -83,7 +83,19 @@ public final class ArtaAuthClient {
         return post("/auth/v1/token?grant_type=refresh_token", body);
     }
 
+    /** Signs out the current Supabase session on the server. */
+    public void signOut(String accessToken) throws IOException {
+        if (accessToken == null || accessToken.trim().isEmpty()) {
+            throw new IllegalArgumentException("An access token is required");
+        }
+        post("/auth/v1/logout", new JSONObject(), accessToken.trim());
+    }
+
     private JSONObject post(String path, JSONObject body) throws IOException {
+        return post(path, body, null);
+    }
+
+    private JSONObject post(String path, JSONObject body, String bearerToken) throws IOException {
         HttpURLConnection connection = null;
         try {
             URL url = new URL(projectUrl + path);
@@ -95,6 +107,9 @@ public final class ArtaAuthClient {
             connection.setRequestProperty("apikey", publishableKey);
             connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
             connection.setRequestProperty("Accept", "application/json");
+            if (bearerToken != null) {
+                connection.setRequestProperty("Authorization", "Bearer " + bearerToken);
+            }
 
             byte[] payload = body.toString().getBytes(StandardCharsets.UTF_8);
             connection.setFixedLengthStreamingMode(payload.length);
