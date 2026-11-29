@@ -49,4 +49,4 @@ workflows:
           chmod +x ./gradlew
           ./gradlew --no-daemon --stacktrace --max-workers=2 :TMessagesProj_App:assembleAfatDebug
     artifacts:
-      - TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
+      - android-client/TMessagesProj_App/build/outputs/apk/afat/debug/app.apk
