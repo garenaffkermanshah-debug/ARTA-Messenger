@@ -1,6 +1,7 @@
 package org.arta.messenger.auth;
 
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -39,7 +40,7 @@ public final class ArtaProfileRepository {
         String query = "?id=eq." + userId + "&select=id,username,display_name,avatar_url,bio";
         JSONArray rows = request("GET", query, accessToken, null);
         if (rows.length() == 0) return null;
-        return ArtaProfile.fromJson(rows.getJSONObject(0));
+        return parseProfile(rows);
     }
 
     /**
@@ -58,7 +59,7 @@ public final class ArtaProfileRepository {
         }
         JSONArray rows = request("PATCH", "?id=eq." + userId
                 + "&select=id,username,display_name,avatar_url,bio",
-                accessToken, profile.toJson());
+                accessToken, profileToJson(profile));
         if (rows.length() == 0) {
             throw new IOException("Profile was not updated. Check that the profile row exists and RLS permits owner updates.");
         }
@@ -102,9 +103,29 @@ public final class ArtaProfileRepository {
                 }
                 throw new IOException("Supabase profile error (" + status + "): " + message);
             }
-            return response.isEmpty() ? new JSONArray() : new JSONArray(response);
+            try {
+                return response.isEmpty() ? new JSONArray() : new JSONArray(response);
+            } catch (JSONException e) {
+                throw new IOException("Invalid JSON returned by Supabase profile endpoint", e);
+            }
         } finally {
             if (connection != null) connection.disconnect();
+        }
+    }
+
+    private static ArtaProfile parseProfile(JSONArray rows) throws IOException {
+        try {
+            return ArtaProfile.fromJson(rows.getJSONObject(0));
+        } catch (JSONException e) {
+            throw new IOException("Invalid profile data returned by Supabase", e);
+        }
+    }
+
+    private static JSONObject profileToJson(ArtaProfile profile) throws IOException {
+        try {
+            return profile.toJson();
+        } catch (Exception e) {
+            throw new IOException("Could not encode ARTA profile", e);
         }
     }
 
