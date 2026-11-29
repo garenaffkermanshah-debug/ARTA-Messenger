@@ -29,7 +29,7 @@ Read-only review of the repository's current Android client and project configur
 
 1. Keep the existing visual/client code intact while defining ARTA-owned interfaces.
 2. Add an isolated ARTA authentication layer for Supabase email OTP (send code, verify code, persist/refresh session, sign out). The first isolated Java client for sending and verifying email OTP has now been added at `android-client/TMessagesProj/src/main/java/org/arta/messenger/auth/ArtaAuthClient.java`; it is not yet connected to the UI and does not yet persist or refresh sessions.
-3. Review the new client and add secure session persistence/refresh and tests before replacing the inherited login entry flow; do not route ARTA users through Telegram phone authentication.
+3. An encrypted Android Keystore session store and session manager have now been added. They save the Supabase session using AES-GCM, refresh expiring access tokens, and support server sign-out. These classes are not yet connected to the UI and have not yet been built or tested.
 4. Implement ARTA conversation/message APIs and authorization against the existing Supabase schema; test RLS with separate users.
 5. Replace Telegram MTProto-backed data operations incrementally with ARTA services. Do not merely change Telegram hostnames or credentials.
 6. Remove or disable upstream Telegram-only features and identifiers as each dependency is replaced.
@@ -44,4 +44,17 @@ Read-only review of the repository's current Android client and project configur
 
 ## Next engineering task
 
-Next: inspect app startup and login navigation, then implement secure session persistence/refresh and tests for the isolated ARTA Auth client. Only after that should the inherited phone-login entry flow be replaced. Do not modify the inherited Telegram connection manager as part of this auth step.
+Next: add automated tests/build verification for the isolated auth classes, configure the Supabase project URL and publishable key through a safe build configuration (never a service-role key), and design a separate ARTA sign-in entry point. The existing LaunchActivity and Telegram UserConfig/MTProto data model cannot simply be marked authenticated by a Supabase session. Do not replace the login routing until the app's ARTA user/session model and data layer are ready.
+
+
+## Auth files added
+
+- `android-client/TMessagesProj/src/main/java/org/arta/messenger/auth/ArtaAuthClient.java`: Supabase email OTP request, six-digit verification, refresh-token exchange, and server sign-out.
+- `android-client/TMessagesProj/src/main/java/org/arta/messenger/auth/ArtaSessionStore.java`: AES-GCM encrypted session storage using an Android Keystore key.
+- `android-client/TMessagesProj/src/main/java/org/arta/messenger/auth/ArtaAuthManager.java`: orchestration for OTP verification, local session persistence, expiry checks, refresh, and sign-out.
+
+These are isolated building blocks only. They are not yet wired into `LaunchActivity` or any visible login screen, and no Android build or device test has been completed.
+
+## Important workflow caution
+
+The manual workflow `.github/workflows/import-telegram-android.yml` clones upstream source and runs `rsync --delete` into `android-client/`. Do not dispatch that workflow after ARTA-specific changes unless its overwrite behavior is intentionally revised; it could delete ARTA-specific files under that directory.
