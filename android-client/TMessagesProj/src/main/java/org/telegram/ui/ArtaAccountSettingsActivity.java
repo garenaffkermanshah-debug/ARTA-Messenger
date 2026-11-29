@@ -13,6 +13,7 @@ import org.arta.messenger.auth.ArtaSettingsRepository;
 import org.arta.messenger.auth.ArtaSupabaseConfig;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.LocaleController;
 import org.telegram.ui.ActionBar.BaseFragment;
@@ -105,7 +106,7 @@ public class ArtaAccountSettingsActivity extends BaseFragment {
         executor.execute(() -> {
             try {
                 ArtaAuthManager auth = new ArtaAuthManager(
-                        getParentActivity(), ArtaSupabaseConfig.PROJECT_URL,
+                        ApplicationLoader.applicationContext, ArtaSupabaseConfig.PROJECT_URL,
                         ArtaSupabaseConfig.PUBLISHABLE_KEY);
                 JSONObject session = auth.getValidSession();
                 if (session == null) throw new IllegalStateException("ابتدا باید وارد حساب ARTA شوید.");
