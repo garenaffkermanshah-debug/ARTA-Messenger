@@ -144,3 +144,14 @@ ARTA design decision:
 - The migration has only been committed to GitHub. It has NOT been executed in the user's Supabase project, and the repository has not yet been wired into the visible settings screen.
 - The current upstream `SettingsActivity.java` and its native row/cell/navigation structure remain unchanged. Its account/privacy/notification/data/devices subpages still contain Telegram-backed dependencies. Do not present them as ARTA-functional until each action is replaced and tested.
 - Next: user runs the SQL migration in Supabase; then add ARTA-native subpage fragments that reuse the same native Telegram-style cells and navigation patterns, and route the corresponding existing settings rows to those fragments. Device/session management requires a trusted backend endpoint; do not expose Supabase admin credentials in the Android app.
+
+
+## ARTA privacy and notification UI integration — 2026-11-29
+
+- Added `ArtaAccountSettingsActivity.java`, a native `BaseFragment` subpage that reuses Telegram's `HeaderCell`, `TextCheckCell`, `ShadowSectionCell`, action bar, and navigation style.
+- The page exposes four ARTA preferences: notifications, read receipts, online visibility, and message requests.
+- It loads and saves through `ArtaAuthManager` and `ArtaSettingsRepository` on a single worker thread. It reads the authenticated UUID from `session.user.id`; the Supabase RLS policies remain the authorization boundary.
+- Routed the existing SettingsActivity Privacy & Security row (id 3) and Notifications row (id 5) to this ARTA settings fragment. The existing top-level SettingsActivity layout and row design are preserved.
+- The user confirmed the SQL migration ran successfully in Supabase without an error on 2026-11-29.
+- This is source integration only. No Gradle build, APK installation, real OTP login, or live settings read/write test has been completed. Do not claim runtime success until those tests pass.
+- The current implementation shows both privacy and notification controls in the same subpage. It does not yet replace Telegram-backed account, data, folders, devices, language, or other settings pages.
