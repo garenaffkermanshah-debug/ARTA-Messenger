@@ -133,3 +133,14 @@ ARTA design decision:
 4. Reconnect account, privacy, devices, notifications, and data actions to ARTA services in stages. Do not leave a row that appears functional while still calling Telegram MTProto.
 5. Keep existing UI source intact while backend replacements are incomplete; avoid broad search-and-replace of Telegram package names or network classes.
 6. This is a source-level design decision only. No settings code has been changed in this step, and no APK/build/device verification is claimed.
+
+
+## ARTA settings backend foundation — 2026-11-29
+
+- Added `supabase/migrations/20261129_arta_user_settings.sql`.
+- The migration creates `public.user_settings` with per-user notification, read-receipt, online-visibility, and message-request preferences.
+- RLS is enabled. SELECT/INSERT/UPDATE policies bind `user_id` to `auth.uid()`; authenticated grants are explicit. An update trigger maintains `updated_at`.
+- Added `ArtaSettingsRepository.java` for authenticated read and upsert operations using the user's access token and UUID. Network methods must run off the UI thread.
+- The migration has only been committed to GitHub. It has NOT been executed in the user's Supabase project, and the repository has not yet been wired into the visible settings screen.
+- The current upstream `SettingsActivity.java` and its native row/cell/navigation structure remain unchanged. Its account/privacy/notification/data/devices subpages still contain Telegram-backed dependencies. Do not present them as ARTA-functional until each action is replaced and tested.
+- Next: user runs the SQL migration in Supabase; then add ARTA-native subpage fragments that reuse the same native Telegram-style cells and navigation patterns, and route the corresponding existing settings rows to those fragments. Device/session management requires a trusted backend endpoint; do not expose Supabase admin credentials in the Android app.
