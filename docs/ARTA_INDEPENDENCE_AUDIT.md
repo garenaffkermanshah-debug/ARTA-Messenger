@@ -71,3 +71,18 @@ The manual workflow `.github/workflows/import-telegram-android.yml` clones upstr
 ## Current safe boundary
 
 The ARTA email login flow now exists as an isolated, registered screen and can be wired into app navigation after the ARTA account/profile model and messaging repository replace the Telegram account assumptions. Do not treat successful Supabase authentication as proof that chat, contacts, push notifications, or media are already operational.
+
+
+## ARTA profile foundation milestone
+
+- Added `ArtaProfile.java` as a typed model for the user's own profile fields: Supabase user UUID, username, display name, avatar URL, and bio. It applies basic client-side length/format validation.
+- Added `ArtaProfileRepository.java` for authenticated profile reads and updates through Supabase REST. It uses the verified user's UUID from the caller's session and sends the user's access token; database RLS remains the actual authorization boundary.
+- Profile repository calls are synchronous and must be run on a worker thread.
+- The profile classes are not yet wired to a profile screen. The current schema/policies have not been independently re-read from the live Supabase project in this step; in particular, username uniqueness and profile SELECT/UPDATE policies must be confirmed before treating profile editing as production-ready.
+- No build or device test has been run.
+
+## Next profile integration tasks
+
+1. Read the authenticated Supabase session's nested `user.id` and pass that UUID with its access token to the profile repository.
+2. Confirm the live `profiles` table columns, unique constraints, and RLS policies in Supabase.
+3. Add a profile setup/edit screen and test with two distinct test accounts to verify users cannot read or modify each other's private data.
