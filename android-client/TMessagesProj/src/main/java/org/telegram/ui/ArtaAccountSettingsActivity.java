@@ -47,7 +47,7 @@ public class ArtaAccountSettingsActivity extends BaseFragment {
     public View createView(Context context) {
         setHasOwnBackground(true);
         actionBar.setBackButtonImage(org.telegram.messenger.R.drawable.ic_ab_back);
-        actionBar.setTitle("ARTA");
+        actionBar.setTitle("حریم خصوصی و اعلان‌ها");
         actionBar.setActionBarMenuOnItemClick(new org.telegram.ui.ActionBar.ActionBar.ActionBarMenuOnItemClick() {
             @Override
             public void onItemClick(int id) {
