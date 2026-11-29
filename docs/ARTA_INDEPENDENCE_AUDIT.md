@@ -113,3 +113,23 @@ The ARTA email login flow now exists as an isolated, registered screen and can b
 - The repository is not yet connected to a conversation list or chat screen. A conversation UUID must already exist.
 - Security depends on correct database RLS policies for message SELECT/INSERT and conversation membership. In particular, INSERT must verify that `sender_id = auth.uid()` and that the caller is a member of the target conversation. The client-supplied sender id is not trusted.
 - No live backend request, Gradle build, or Android device test has been performed.
+
+
+## Settings UI preservation decision — 2026-11-29
+
+The existing upstream-style settings screen is present at:
+`android-client/TMessagesProj/src/main/java/org/telegram/ui/SettingsActivity.java`.
+
+Verified implementation details:
+- It is a `BaseFragment` using the existing `UniversalRecyclerView`, `UniversalAdapter`, `SettingCell`, action bar, avatar header, search UI, section headers, shadows, and native navigation transitions.
+- Its primary rows already cover Account, Chat, Privacy & Security, Notifications, Data, Folders, Devices, Power Saving, and Language.
+- Row taps open the existing dedicated fragments such as `UserInfoActivity`, `ThemeActivity`, `PrivacySettingsActivity`, `NotificationsSettingsActivity`, `DataSettingsActivity`, `FiltersSetupActivity`, `SessionsActivity`, `LiteModeSettingsActivity`, and `LanguageSelectActivity`.
+- The same file also contains Telegram-specific premium, stars, wallet, business, FAQ, and support actions, and relies heavily on `UserConfig`, `MessagesController`, `ConnectionsManager`, and MTProto-backed state.
+
+ARTA design decision:
+1. Preserve this existing SettingsActivity and its native row/cell/navigation structure. Do not replace it with a custom dashboard, cards, charts, or a new Compose settings screen.
+2. Keep the same familiar hierarchy and interaction model for all settings subpages.
+3. Rebrand visible Telegram-only labels and remove or replace Telegram-only product rows only when their ARTA equivalents are defined.
+4. Reconnect account, privacy, devices, notifications, and data actions to ARTA services in stages. Do not leave a row that appears functional while still calling Telegram MTProto.
+5. Keep existing UI source intact while backend replacements are incomplete; avoid broad search-and-replace of Telegram package names or network classes.
+6. This is a source-level design decision only. No settings code has been changed in this step, and no APK/build/device verification is claimed.
