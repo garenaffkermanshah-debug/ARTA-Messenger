@@ -2,6 +2,9 @@ name: ARTA Android debug build
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -9,6 +12,7 @@ permissions:
 jobs:
   build-debug:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout ARTA
         uses: actions/checkout@v4
