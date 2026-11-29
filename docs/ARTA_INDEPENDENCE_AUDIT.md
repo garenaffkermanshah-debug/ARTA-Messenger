@@ -28,8 +28,8 @@ Read-only review of the repository's current Android client and project configur
 ## Safe implementation sequence
 
 1. Keep the existing visual/client code intact while defining ARTA-owned interfaces.
-2. Add an isolated ARTA authentication layer for Supabase email OTP (send code, verify code, persist/refresh session, sign out).
-3. Replace the inherited login entry flow only after the new auth layer is tested; do not route ARTA users through Telegram phone authentication.
+2. Add an isolated ARTA authentication layer for Supabase email OTP (send code, verify code, persist/refresh session, sign out). The first isolated Java client for sending and verifying email OTP has now been added at `android-client/TMessagesProj/src/main/java/org/arta/messenger/auth/ArtaAuthClient.java`; it is not yet connected to the UI and does not yet persist or refresh sessions.
+3. Review the new client and add secure session persistence/refresh and tests before replacing the inherited login entry flow; do not route ARTA users through Telegram phone authentication.
 4. Implement ARTA conversation/message APIs and authorization against the existing Supabase schema; test RLS with separate users.
 5. Replace Telegram MTProto-backed data operations incrementally with ARTA services. Do not merely change Telegram hostnames or credentials.
 6. Remove or disable upstream Telegram-only features and identifiers as each dependency is replaced.
@@ -44,4 +44,4 @@ Read-only review of the repository's current Android client and project configur
 
 ## Next engineering task
 
-Inspect the existing app startup and login navigation, then add a small, isolated Java ARTA Auth client that calls Supabase Auth's documented email OTP endpoints. Do not modify the inherited Telegram connection manager as part of the first auth change.
+Next: inspect app startup and login navigation, then implement secure session persistence/refresh and tests for the isolated ARTA Auth client. Only after that should the inherited phone-login entry flow be replaced. Do not modify the inherited Telegram connection manager as part of this auth step.
