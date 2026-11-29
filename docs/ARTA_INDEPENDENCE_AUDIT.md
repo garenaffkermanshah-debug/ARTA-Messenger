@@ -58,3 +58,16 @@ These are isolated building blocks only. They are not yet wired into `LaunchActi
 ## Important workflow caution
 
 The manual workflow `.github/workflows/import-telegram-android.yml` clones upstream source and runs `rsync --delete` into `android-client/`. Do not dispatch that workflow after ARTA-specific changes unless its overwrite behavior is intentionally revised; it could delete ARTA-specific files under that directory.
+
+
+## Email login screen milestone
+
+- Added `ArtaSupabaseConfig.java` with the Supabase project URL and client publishable key only. No service-role/secret key is included.
+- Added `ArtaEmailLoginActivity.java`, a native Android email + six-digit OTP screen that invokes `ArtaAuthManager` off the UI thread.
+- Registered the activity in the library manifest as non-exported. It is intentionally not the launcher and has not yet been connected to `LaunchActivity`.
+- On successful verification the screen confirms that the encrypted Supabase session was stored. It does not yet enter the legacy chat UI, because that UI still expects Telegram's `UserConfig` and MTProto account state.
+- The activity, manifest merge, and full Android project have not been built or device-tested in this environment.
+
+## Current safe boundary
+
+The ARTA email login flow now exists as an isolated, registered screen and can be wired into app navigation after the ARTA account/profile model and messaging repository replace the Telegram account assumptions. Do not treat successful Supabase authentication as proof that chat, contacts, push notifications, or media are already operational.
