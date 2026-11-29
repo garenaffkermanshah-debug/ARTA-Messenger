@@ -1,5 +1,6 @@
 package org.arta.messenger.auth;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -121,7 +122,12 @@ public final class ArtaAuthClient {
             InputStream stream = status >= 200 && status < 300
                     ? connection.getInputStream() : connection.getErrorStream();
             String response = readFully(stream);
-            JSONObject json = response.isEmpty() ? new JSONObject() : new JSONObject(response);
+            JSONObject json;
+            try {
+                json = response.isEmpty() ? new JSONObject() : new JSONObject(response);
+            } catch (JSONException e) {
+                throw new IOException("Invalid JSON response from Supabase Auth", e);
+            }
             if (status < 200 || status >= 300) {
                 String message = json.optString("msg",
                         json.optString("message", json.optString("error_description",
