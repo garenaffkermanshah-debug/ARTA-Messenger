@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -185,9 +186,9 @@ public final class ArtaEmailLoginActivity extends Activity {
                 throw new IllegalStateException("پاسخ ورود کامل نیست.");
             }
             mainHandler.post(() -> {
-                statusView.setText("ورود موفق بود؛ نشست کاربر به‌صورت رمزنگاری‌شده ذخیره شد.");
-                primaryButton.setText("ورود انجام شد");
-                primaryButton.setEnabled(false);
+                statusView.setText("ورود موفق بود؛ در حال باز کردن نمایه…");
+                startActivity(new Intent(this, ArtaProfileActivity.class));
+                finish();
             });
         });
     }
