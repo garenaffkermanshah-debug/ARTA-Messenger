@@ -1,7 +1,7 @@
 # ARTA Technical Identity Audit
 
 **Date:** 2026-11-29  
-**Scope:** Read-only inspection of the imported Android client in this repository. No application identifiers, namespaces, credentials, colors, or runtime behavior were changed.
+**Scope:** Inspection of the imported Android client and first safe application-ID migration. The base Android application ID was changed to `com.arta.messenger`; source namespaces, Java/Kotlin packages, credentials, colors, and runtime behavior were left unchanged.
 
 ## Executive summary
 
@@ -11,13 +11,15 @@ The Android client currently remains a Telegram Android codebase with ARTA displ
 
 ### 1. Application ID
 
-- `android-client/gradle.properties` defines `APP_PACKAGE=org.telegram.messenger`.
+- `android-client/gradle.properties` now defines `APP_PACKAGE=com.arta.messenger` (updated 2026-11-29).
 - `TMessagesProj_App/build.gradle`, `TMessagesProj_AppHuawei/build.gradle`, `TMessagesProj_AppStandalone/build.gradle`, and `TMessagesProj_AppHockeyApp/build.gradle` assign `defaultConfig.applicationId = APP_PACKAGE`.
 - The regular app debug build adds the suffix `.beta`.
 - The standalone app adds `.web` in its debug and standalone build types.
 - The HockeyApp variants add `.beta`.
 
-**Impact:** changing the base application ID changes Android's app identity. Existing installations will not be treated as the same app unless signing and package identity are compatible. It should be changed deliberately, after deciding the final production and test IDs.
+**Change applied:** the production/base application ID is now `com.arta.messenger`. Build variants that add suffixes remain distinct: regular debug/HockeyApp variants use `.beta`, and standalone variants use `.web` where configured. The resulting IDs therefore include `com.arta.messenger.beta` and `com.arta.messenger.web` for those variants.
+
+**Impact:** Android treats the new package as a separate app from `org.telegram.messenger`; it will install separately rather than update an existing Telegram installation. The Android namespace and Java/Kotlin package names remain upstream names for now.
 
 ### 2. Android namespace and Java package
 
@@ -59,7 +61,7 @@ The user-visible app name and selected visible labels were previously changed to
 
 ## Recommended safe sequence
 
-1. Decide ARTA's permanent Android application ID (production) and a separate test/debug ID.
+1. Base production application ID has been set to `com.arta.messenger`; verify all build variants and Google/Firebase configuration against their resulting package IDs.
 2. Create ARTA-owned API/backend configuration and Firebase project, if Firebase push notifications are intended.
 3. Introduce an ARTA service/configuration layer so the client no longer assumes Telegram's production services.
 4. Only then plan the package/namespace migration as a dedicated change with a build check.
@@ -67,7 +69,8 @@ The user-visible app name and selected visible labels were previously changed to
 
 ## Not done in this audit
 
-- No package name, namespace, API ID/hash, OAuth client ID, Firebase configuration, or server endpoint was changed.
+- Base application ID changed from `org.telegram.messenger` to `com.arta.messenger`.
+- No Android namespace, Java/Kotlin package, API ID/hash, OAuth client ID, Firebase configuration, or server endpoint was changed.
 - No APK was built or tested.
 - No independent ARTA messaging backend, account system, database, or push-notification service has been implemented.
 - No claim is made that the current client can sign in to ARTA servers.
