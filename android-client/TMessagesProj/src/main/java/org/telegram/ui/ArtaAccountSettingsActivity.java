@@ -160,7 +160,7 @@ public class ArtaAccountSettingsActivity extends BaseFragment {
         executor.execute(() -> {
             try {
                 ArtaAuthManager auth = new ArtaAuthManager(
-                        getParentActivity(), ArtaSupabaseConfig.PROJECT_URL,
+                        ApplicationLoader.applicationContext, ArtaSupabaseConfig.PROJECT_URL,
                         ArtaSupabaseConfig.PUBLISHABLE_KEY);
                 JSONObject session = auth.getValidSession();
                 if (session == null) throw new IllegalStateException("No ARTA session");
