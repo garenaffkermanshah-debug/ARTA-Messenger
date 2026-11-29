@@ -44,7 +44,7 @@ jobs:
         working-directory: android-client
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug -x :TMessagesProj_App:processAfatDebugGoogleServices
+          ./gradlew --no-daemon --stacktrace :TMessagesProj_App:assembleAfatDebug
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
