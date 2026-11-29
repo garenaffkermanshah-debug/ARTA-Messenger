@@ -86,3 +86,21 @@ The ARTA email login flow now exists as an isolated, registered screen and can b
 1. Read the authenticated Supabase session's nested `user.id` and pass that UUID with its access token to the profile repository.
 2. Confirm the live `profiles` table columns, unique constraints, and RLS policies in Supabase.
 3. Add a profile setup/edit screen and test with two distinct test accounts to verify users cannot read or modify each other's private data.
+
+
+## Profile screen integration update — 2026-11-29
+
+- Added `ArtaProfileActivity.java`: native black/bronze ARTA profile setup/editor for username, display name, bio, and optional avatar URL.
+- Registered the profile activity as non-exported in `AndroidManifest.xml`.
+- Updated `ArtaEmailLoginActivity` so successful OTP verification opens the profile screen.
+- The profile activity obtains the Supabase session through `ArtaAuthManager.getValidSession()`, reads the nested `user.id`, and performs profile reads/updates on a worker thread.
+- This remains an isolated flow. It is not the application launcher, and no APK build or device test has been completed.
+- The profile update path expects the auth-user trigger to have created a row in `public.profiles`. If that trigger/policy is absent or the schema differs, saving will fail. Live Supabase constraints and RLS still require verification.
+- Username uniqueness is not guaranteed by client-side validation; enforce it in the database, ideally case-insensitively, before production.
+
+## Immediate next milestones
+
+1. Verify the actual Supabase profile schema, trigger, unique username constraint, and RLS policies.
+2. Add ARTA-owned conversation membership and message repositories with strict RLS checks.
+3. Build and install a debug APK; fix compile/runtime issues before connecting ARTA auth to the main app launch flow.
+4. Replace inherited Telegram network/session dependencies incrementally. Until then, the current chat interface is not yet using ARTA servers.
