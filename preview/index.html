@@ -458,7 +458,16 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <script>
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
-const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+// Keep the same browser session across preview deployments and page reloads.
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
+ auth:{
+  persistSession:true,
+  autoRefreshToken:true,
+  detectSessionInUrl:true,
+  storage:window.localStorage,
+  storageKey:"cyrus-auth-session"
+ }
+});
 let pendingRoomInvite=null,pendingAuthEmail="";let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
