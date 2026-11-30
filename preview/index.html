@@ -84,10 +84,10 @@ async function startChat(otherId){
 }
 async function openChat(id){
  currentChat=id;$("chatView").classList.remove("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
- const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",id).is("deleted_at",null).order("created_at");
  if(error)throw error;renderMessages(data||[]);
  if(chatChannel)await sb.removeChannel(chatChannel);
- chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)renderMessages(r.data||[])}).subscribe();
+ chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)renderMessages(r.data||[])}).subscribe();
 }
 let replyToId=null;
 function renderMessages(rows){
