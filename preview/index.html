@@ -477,7 +477,7 @@ async function openChannelInfo(){
  const postCount=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",currentChat).is("deleted_at",null);
  $("channelInfoPostCount").textContent=Number(postCount.count||0).toLocaleString("fa-IR");$("channelInfoCreatedAt").textContent=m.created_at?new Date(m.created_at).toLocaleDateString("fa-IR"):"—";
  $("channelInfoManagement").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
- $("channelInfoEditBtn").classList.toggle("hidden",!channelPermissions.canEditInfo);$("channelInfoMembersManageBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!channelPermissions.canManageInvites);
+ $("channelInfoEditBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo));$("channelInfoMembersManageBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!channelPermissions.canManageInvites);
  $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");$("channelInfoManagement").classList.add("hidden");setChannelInfoEdit(false);
  ["channelInfoMembersManagePanel","channelInfoInvitesPanel"].forEach(x=>$(x).classList.add("hidden"));
  await renderChannelAvatar(m.avatar_path,m.title);await refreshChannelProfileInvite();$("channelInfoOverlay").classList.remove("hidden");
