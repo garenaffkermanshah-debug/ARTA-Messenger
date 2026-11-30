@@ -200,7 +200,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0;
+let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null;
 const $=id=>document.getElementById(id);
 function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":"";$("authNotice").textContent=s||"";$("authNotice").className=bad?"error":""}
 function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
@@ -247,7 +247,7 @@ async function openChat(id){
  currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
- const isOwner=meta.data.created_by===user.id;
+ const isOwner=meta.data.created_by===user.id;currentChannelRole=mine.data?.role||null;
  let adminPerm={};if(kind==="channel"&&mine.data?.role==="admin"){const ap=await sb.from("channel_admin_permissions").select("*").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(ap.error)throw ap.error;adminPerm=ap.data||{};}
  channelPermissions={canPublish:isOwner||!!adminPerm.can_publish,canEditPosts:isOwner||!!adminPerm.can_edit_posts,canDeletePosts:isOwner||!!adminPerm.can_delete_posts,canManageMembers:isOwner||!!adminPerm.can_manage_members,canManageInvites:isOwner||!!adminPerm.can_manage_invites,canEditInfo:isOwner||!!adminPerm.can_edit_info,canViewStats:isOwner||!!adminPerm.can_view_stats};
  const canManage=isOwner||["owner","admin"].includes(mine.data?.role),canPost=kind!=="channel"||channelPermissions.canPublish;
@@ -526,15 +526,15 @@ async function openChannelInfo(){
  if(!currentChat||currentChannelMeta?.kind!=="channel")return;
  $("channelManagementScreen").classList.add("hidden");$("channelProfileScroll").classList.remove("hidden");$("channelProfileScroll").appendChild($("channelInfoManagement"));$("channelInfoManagement").classList.add("hidden");
  const m=currentChannelMeta;$("channelInfoTitle").textContent=m.title||"کانال بدون نام";$("channelInfoSubtitle").textContent=m.is_private?"خصوصی":"عمومی";
- $("channelInfoRole").textContent=canManageCurrentChannel?"سازنده":(channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"مدیر":"عضو";
+ $("channelInfoRole").textContent=currentChannelRole==="owner"?"سازنده":currentChannelRole==="admin"?"مدیر":"عضو";
  $("channelInfoUsername").textContent=m.username?"@"+m.username:"نام کاربری ثبت نشده";
- $("channelProfileGear").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
+ $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoUsernameInput").value=m.username||"";
  $("channelInfoDescription").textContent=m.description||"برای این کانال هنوز توضیحی نوشته نشده است.";
  $("channelInfoMemberCount").textContent=Number(currentChannelMemberCount).toLocaleString("fa-IR");
  const postCount=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",currentChat).is("deleted_at",null);
  $("channelInfoPostCount").textContent=Number(postCount.count||0).toLocaleString("fa-IR");$("channelInfoCreatedAt").textContent=m.created_at?new Date(m.created_at).toLocaleDateString("fa-IR"):"—";
- $("channelInfoManagement").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
+ $("channelInfoManagement").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoEditBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo));$("channelInfoMembersManageBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!channelPermissions.canManageInvites);
  $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");$("channelInfoManagement").classList.add("hidden");setChannelInfoEdit(false);
  ["channelInfoMembersManagePanel","channelInfoInvitesPanel"].forEach(x=>$(x).classList.add("hidden"));
@@ -573,7 +573,7 @@ $("channelInfoInviteHistory").onclick=async e=>{const revoke=e.target.closest("[
 $("channelInfoManageMembersList").onclick=handleChannelMemberAction;$("channelInfoMembers").onclick=handleChannelMemberAction;
 $("chatInfo").onclick=async()=>{
  if(!currentChat)return;
- if(currentChannelMeta?.kind==="channel"){const menu=$("channelQuickMenu");menu.classList.toggle("hidden");const manager=canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites;menu.querySelector('[data-channel-menu="manage"]').classList.toggle("hidden",!manager);const role=(await sb.from("conversation_members").select("role").eq("conversation_id",currentChat).eq("user_id",user.id).maybeSingle()).data?.role;menu.querySelector('[data-channel-menu="report"]').classList.toggle("hidden",manager||role!=="member");menu.querySelector('[data-channel-menu="leave"]').classList.toggle("hidden",role!=="member");const muted=(JSON.parse(localStorage.getItem("cyrus_muted_channels")||"[]")).includes(currentChat);menu.querySelector('[data-channel-menu="mute"]').textContent=muted?"🔔 فعال‌کردن اعلان‌ها":"🔕 بی‌صدا";return;}
+ if(currentChannelMeta?.kind==="channel"){const menu=$("channelQuickMenu");menu.classList.toggle("hidden");const manager=role==="owner"||role==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites;menu.querySelector('[data-channel-menu="manage"]').classList.toggle("hidden",!manager);const role=(await sb.from("conversation_members").select("role").eq("conversation_id",currentChat).eq("user_id",user.id).maybeSingle()).data?.role;menu.querySelector('[data-channel-menu="report"]').classList.toggle("hidden",manager||role!=="member");menu.querySelector('[data-channel-menu="leave"]').classList.toggle("hidden",!["member","admin"].includes(role));const muted=(JSON.parse(localStorage.getItem("cyrus_muted_channels")||"[]")).includes(currentChat);menu.querySelector('[data-channel-menu="mute"]').textContent=muted?"🔔 فعال‌کردن اعلان‌ها":"🔕 بی‌صدا";return;}
  $("channelSettingsPanel").classList.toggle("hidden");
  if(!$("channelSettingsPanel").classList.contains("hidden")){await loadChannelMembers();if(channelPermissions.canManageInvites)await loadInviteLinks();}
 };
