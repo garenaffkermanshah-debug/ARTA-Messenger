@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CYRUS | محیط آزمایش آنلاین</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{color-scheme:dark;--bg:#090b10;--panel:#141820;--gold:#c9a76a;--text:#f4f1e9;--muted:#9299a5;--line:#28303b;--red:#ff7777}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#303544 0,#090b10 65%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh}
+button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:12px 16px;background:var(--gold);color:#101116;font-weight:bold}
+button.secondary{background:#242b35;color:var(--text)}button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:980px;margin:auto;padding:20px}.brand{text-align:center;padding:30px 12px 20px}.brand h1{letter-spacing:7px;color:var(--gold);font-size:38px;margin:0}.brand p{color:var(--muted);font-size:13px}
+.panel{background:rgba(20,24,32,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 16px 50px #0007}
+input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0d1118;color:var(--text);padding:14px;outline:none;margin:7px 0}
+input:focus,textarea:focus{border-color:var(--gold)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav button{background:#171d26;color:var(--muted);border:1px solid var(--line)}nav button.active{background:#3a3021;color:var(--gold);border-color:#6f5934}
+.item{padding:14px;border-bottom:1px solid var(--line);cursor:pointer}.item:last-child{border:0}.item b{display:block}.item small{color:var(--muted)}
+#notice{color:var(--gold);min-height:24px;white-space:pre-wrap;font-size:13px}.error{color:var(--red)!important}
+.messages{height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px}.bubble{max-width:82%;background:#242b35;border-radius:14px;padding:10px 13px;align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{background:#493b27;align-self:flex-end}
+.tag{color:var(--muted);font-size:12px}.footer{text-align:center;color:#6f7784;font-size:11px;padding:20px}
+@media(max-width:600px){.wrap{padding:12px}.brand h1{font-size:32px}nav button{padding:10px 3px;font-size:12px}.panel{padding:13px}}
+</style></head>
+<body><main class="wrap">
+<header class="brand"><h1>CYRUS</h1><p>محیط آزمایش آنلاین پیام‌رسان · نسخه آزمایشی</p></header>
+<section id="auth" class="panel">
+<h2 id="authTitle">ورود با ایمیل</h2><p class="tag">برای آزمایش کاربران و گفتگوها، با حساب آزمایشی وارد شو.</p>
+<input id="email" type="email" placeholder="آدرس ایمیل" autocomplete="email">
+<div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="کد شش‌رقمی ایمیل"></div>
+<div class="row"><button id="authBtn">ارسال کد ورود</button><button id="editEmail" class="secondary hidden">ویرایش ایمیل</button></div>
+</section>
+<section id="app" class="hidden">
+<div class="panel row"><div><b>حساب CYRUS</b><div id="account" class="tag"></div></div><button id="refresh" class="secondary">تازه‌سازی</button><button id="logout" class="secondary">خروج</button></div>
+<nav id="tabs"><button data-tab="chats" class="active">گفتگوها</button><button data-tab="people">یاران</button><button data-tab="search">جستجو</button><button data-tab="settings">تنظیمات</button></nav>
+<div id="notice"></div>
+<section id="chats" class="panel tab"></section>
+<section id="people" class="panel tab hidden"></section>
+<section id="search" class="panel tab hidden"><h3>جستجوی کاربران</h3><input id="searchBox" placeholder="نام یا نام کاربری را بنویس"><div id="searchResults"></div></section>
+<section id="settings" class="panel tab hidden"><h3>تنظیمات حساب</h3><label>نام نمایشی</label><input id="displayName" maxlength="50"><label>نام کاربری</label><input id="username" maxlength="30"><label>درباره من</label><textarea id="bio" rows="3" maxlength="160"></textarea><button id="saveProfile">ذخیره تغییرات</button><p class="tag">تنظیمات قابل‌تغییر از سرور در این بخش آزمایش می‌شوند.</p></section>
+<section id="chatView" class="panel hidden"><div class="row"><h3 id="chatTitle">گفتگو</h3><button id="backChats" class="secondary">بازگشت</button></div><div id="messages" class="messages"></div><div class="row"><input id="messageText" placeholder="پیامت را بنویس"><button id="sendMessage">ارسال</button></div></section>
+</section><div class="footer">CYRUS · این محیط برای آزمایش آنلاین سرویس‌هاست؛ جایگزین APK اندروید نیست.</div>
+</main>
+<script>
+const SUPABASE_URL="__SUPABASE_URL__";
+const SUPABASE_KEY="__SUPABASE_KEY__";
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[];
+const $=id=>document.getElementById(id);
+function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":""}
+function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
+function showApp(){ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("account").textContent=user.email||""; }
+function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,22)||"cyrus")+"_"+id.replaceAll("-","").slice(0,6)}
+async function ensureProfile(){
+ const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",user.id).maybeSingle();
+ if(error)throw error;
+ if(data){profile=data;return}
+ const p={id:user.id,username:usernameFrom(user.email,user.id),display_name:user.email.split("@")[0],bio:""};
+ const res=await sb.from("profiles").insert(p).select().single();if(res.error)throw res.error;profile=res.data;
+}
+async function loadPeople(){
+ const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").neq("id",user.id).order("display_name").limit(200);
+ if(error)throw error;allPeople=data||[];renderPeople(allPeople);
+}
+function personHtml(p){return '<div class="item" data-user="'+escapeHtml(p.id)+'"><b>'+escapeHtml(p.display_name||p.username||"کاربر CYRUS")+'</b><small>@'+escapeHtml(p.username||"")+' · '+escapeHtml(p.bio||"عضو CYRUS")+'</small></div>'}
+function renderPeople(list){$("people").innerHTML="<h3>یاران CYRUS</h3>"+(list.length?list.map(personHtml).join(""):'<p class="tag">هنوز کاربر دیگری ثبت‌نام نکرده است.</p>');}
+async function loadChats(){
+ const m=await sb.from("conversation_members").select("conversation_id").eq("user_id",user.id);
+ if(m.error)throw m.error;const ids=[...new Set((m.data||[]).map(x=>x.conversation_id))];
+ if(!ids.length){$("chats").innerHTML="<h3>گفتگوها</h3><p class='tag'>هنوز گفتگویی نداری. از بخش یاران یک نفر را انتخاب کن.</p>";return}
+ const c=await sb.from("conversations").select("id,kind,title,last_message_at").in("id",ids).order("last_message_at",{ascending:false});
+ if(c.error)throw c.error;
+ $("chats").innerHTML="<h3>گفتگوها</h3>"+c.data.map(x=>'<div class="item" data-chat="'+x.id+'"><b>'+escapeHtml(x.title||"گفتگوی شخصی")+'</b><small>'+escapeHtml(x.kind)+" · "+new Date(x.last_message_at).toLocaleString("fa-IR")+'</small></div>').join("");
+}
+async function startChat(otherId){
+ const existingM=await sb.from("conversation_members").select("conversation_id").eq("user_id",user.id);
+ if(existingM.error)throw existingM.error;
+ const ids=(existingM.data||[]).map(x=>x.conversation_id);
+ if(ids.length){const other=await sb.from("conversation_members").select("conversation_id").eq("user_id",otherId).in("conversation_id",ids).limit(1).maybeSingle();if(other.error)throw other.error;if(other.data){await openChat(other.data.conversation_id);return}}
+ const created=await sb.from("conversations").insert({kind:"direct",created_by:user.id}).select("id").single();if(created.error)throw created.error;
+ let add=await sb.from("conversation_members").insert({conversation_id:created.data.id,user_id:user.id,role:"owner"});if(add.error)throw add.error;
+ add=await sb.from("conversation_members").insert({conversation_id:created.data.id,user_id:otherId,role:"member"});if(add.error)throw add.error;
+ await openChat(created.data.id);
+}
+async function openChat(id){
+ currentChat=id;$("chatView").classList.remove("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");
+ if(error)throw error;renderMessages(data||[]);
+ if(chatChannel)await sb.removeChannel(chatChannel);
+ chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)renderMessages(r.data||[])}).subscribe();
+}
+function renderMessages(rows){$("messages").innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===user.id?"mine":"")+'">'+escapeHtml(m.body)+'<div class="tag">'+new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+'</div></div>').join("");$("messages").scrollTop=$("messages").scrollHeight}
+async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();await Promise.all([loadPeople(),loadChats()]);note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
+$("authBtn").onclick=async()=>{note("");try{if(!$("otpArea").classList.contains("hidden")){const {data,error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});if(error)throw error;user=data.user;await ensureProfile();showApp();await refresh()}else{const {error}=await sb.auth.signInWithOtp({email:$("email").value.trim(),options:{shouldCreateUser:true}});if(error)throw error;$("otpArea").classList.remove("hidden");$("editEmail").classList.remove("hidden");$("authTitle").textContent="کد ورود را وارد کن";$("authBtn").textContent="تأیید کد و ورود";note("کد ورود به ایمیل ارسال شد.")}}catch(e){note(e.message,true)}};
+$("editEmail").onclick=()=>{$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("otp").value=""};
+$("logout").onclick=async()=>{if(chatChannel)await sb.removeChannel(chatChannel);await sb.auth.signOut();user=null;showAuth()};
+$("refresh").onclick=refresh;
+$("tabs").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$("chatView").classList.add("hidden");$(b.dataset.tab).classList.remove("hidden");note("")};
+$("people").onclick=async e=>{const item=e.target.closest("[data-user]");if(!item)return;try{await startChat(item.dataset.user)}catch(err){note(err.message,true)}};
+$("chats").onclick=async e=>{const item=e.target.closest("[data-chat]");if(!item)return;try{await openChat(item.dataset.chat)}catch(err){note(err.message,true)}};
+$("searchBox").oninput=()=>{const q=$("searchBox").value.trim().toLowerCase();renderSearch(allPeople.filter(p=>(p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)))};
+function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).join("")||'<p class="tag">نتیجه‌ای پیدا نشد.</p>'}
+$("searchResults").onclick=$("people").onclick;
+$("backChats").onclick=async()=>{if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("chats").classList.remove("hidden");await loadChats()};
+$("sendMessage").onclick=async()=>{const body=$("messageText").value.trim();if(!body||!currentChat)return;const {error}=await sb.from("messages").insert({conversation_id:currentChat,sender_id:user.id,body,message_type:"text"});if(error){note(error.message,true);return}$("messageText").value=""};
+$("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
+$("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
+async function init(){const {data}=await sb.auth.getSession();if(data.session){user=data.session.user;try{await ensureProfile();showApp();await refresh()}catch(e){note(e.message,true)}}}
+init();
+</script></body></html>
