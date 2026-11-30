@@ -37,7 +37,7 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav b
 <section id="people" class="panel tab hidden"></section>
 <section id="search" class="panel tab hidden"><h3>جستجوی کاربران</h3><input id="searchBox" placeholder="نام یا نام کاربری را بنویس"><div id="searchResults"></div></section>
 <section id="settings" class="panel tab hidden"><h3>تنظیمات حساب</h3><label>نام نمایشی</label><input id="displayName" maxlength="50"><label>نام کاربری</label><input id="username" maxlength="30"><label>درباره من</label><textarea id="bio" rows="3" maxlength="160"></textarea><button id="saveProfile">ذخیره تغییرات</button><p class="tag">تنظیمات قابل‌تغییر از سرور در این بخش آزمایش می‌شوند.</p></section>
-<section id="chatView" class="panel hidden"><div class="row"><h3 id="chatTitle">گفتگو</h3><button id="backChats" class="secondary">بازگشت</button></div><input id="messageSearch" placeholder="جستجو در پیام‌ها"><div id="messages" class="messages"></div><div class="row"><input id="messageText" placeholder="پیامت را بنویس"><button id="sendMessage">ارسال</button></div></section>
+<section id="chatView" class="panel hidden"><div class="row"><h3 id="chatTitle">گفتگو</h3><button id="chatInfo" class="secondary">اطلاعات</button><button id="addMember" class="secondary">افزودن عضو</button><button id="backChats" class="secondary">بازگشت</button></div><div class="tag" id="replyStatus"></div><input id="messageSearch" placeholder="جستجو در پیام‌ها"><div id="messages" class="messages"></div><div class="row"><input id="messageText" placeholder="پیامت را بنویس"><button id="sendMessage">ارسال</button></div></section>
 </section><div class="footer">CYRUS · این محیط برای آزمایش آنلاین سرویس‌هاست؛ جایگزین APK اندروید نیست.</div>
 </main>
 <script>
@@ -89,7 +89,11 @@ async function openChat(id){
  if(chatChannel)await sb.removeChannel(chatChannel);
  chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)renderMessages(r.data||[])}).subscribe();
 }
-function renderMessages(rows){$("messages").innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===user.id?"mine":"")+'">'+escapeHtml(m.body)+'<div class="tag">'+new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+'</div></div>').join("");$("messages").scrollTop=$("messages").scrollHeight}
+let replyToId=null;
+function renderMessages(rows){
+ $("messages").innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===user.id?"mine":"")+'" data-message="'+m.id+'">'+(m.reply_to_id?'<div class="tag">پاسخ به پیام قبلی</div>':'')+escapeHtml(m.body)+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':'')+'<div class="tag">'+new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+'</div><div class="toolbar"><button class="secondary" data-action="reply">پاسخ</button><button class="secondary" data-action="copy">کپی</button>'+(m.sender_id===user.id?'<button class="secondary" data-action="edit">ویرایش</button><button class="secondary" data-action="delete">حذف</button>':'')+'</div></div>').join("");
+ $("messages").scrollTop=$("messages").scrollHeight;
+}
 async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
 function normalizeDigits(value){return value.replace(/[۰-۹٠-٩]/g,d=>{const p="۰۱۲۳۴۵۶۷۸۹".indexOf(d);return String(p>=0?p:"٠١٢٣٤٥٦٧٨٩".indexOf(d));});}
 $("authBtn").onclick=async()=>{
@@ -135,7 +139,36 @@ $("searchBox").oninput=()=>{const q=$("searchBox").value.trim().toLowerCase();re
 function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).join("")||'<p class="tag">نتیجه‌ای پیدا نشد.</p>'}
 $("searchResults").onclick=$("people").onclick;
 $("backChats").onclick=async()=>{if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("chats").classList.remove("hidden");await loadChats()};
-$("sendMessage").onclick=async()=>{const body=$("messageText").value.trim();if(!body||!currentChat)return;const {error}=await sb.from("messages").insert({conversation_id:currentChat,sender_id:user.id,body,message_type:"text"});if(error){note(error.message,true);return}$("messageText").value=""};
+$("sendMessage").onclick=async()=>{
+ const body=$("messageText").value.trim();if(!body||!currentChat)return;
+ const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
+ if(replyToId)payload.reply_to_id=replyToId;
+ const {error}=await sb.from("messages").insert(payload);
+ if(error){note(error.message,true);return}
+ $("messageText").value="";replyToId=null;$("replyStatus").textContent="";
+ const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",currentChat).is("deleted_at",null).order("created_at");
+ if(!r.error)renderMessages(r.data||[]);
+};
+$("messages").onclick=async e=>{
+ const action=e.target.closest("[data-action]");if(!action)return;
+ const bubble=action.closest("[data-message]");if(!bubble)return;
+ const id=bubble.dataset.message,kind=action.dataset.action;
+ const text=bubble.childNodes.length?bubble.childNodes[0].textContent.trim():"";
+ if(kind==="copy"){try{await navigator.clipboard.writeText(text);note("متن پیام کپی شد.")}catch(_){note("کپی خودکار در این مرورگر در دسترس نیست.",true)}return}
+ if(kind==="reply"){replyToId=id;$("replyStatus").textContent="در حال پاسخ به پیام انتخاب‌شده؛ برای لغو روی اینجا بزن.";return}
+ if(kind==="edit"){
+  const next=prompt("متن جدید پیام:",text);if(next===null||!next.trim())return;
+  const {error}=await sb.from("messages").update({body:next.trim(),edited_at:new Date().toISOString()}).eq("id",id).eq("sender_id",user.id);
+  if(error){note(error.message,true);return}
+ } else if(kind==="delete"){
+  if(!confirm("این پیام حذف شود؟"))return;
+  const {error}=await sb.from("messages").update({deleted_at:new Date().toISOString()}).eq("id",id).eq("sender_id",user.id);
+  if(error){note(error.message,true);return}
+ }
+ const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",currentChat).is("deleted_at",null).order("created_at");
+ if(r.error){note(r.error.message,true);return}renderMessages(r.data||[]);
+};
+$("replyStatus").onclick=()=>{replyToId=null;$("replyStatus").textContent=""};
 $("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
 $("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
 async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
