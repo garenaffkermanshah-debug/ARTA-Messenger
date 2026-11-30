@@ -175,8 +175,8 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 @media(min-width:700px){.rubikaProfileHero,.rubikaProfileRows,.rubikaProfileTabs,.rubikaProfileTabContent{max-width:560px;margin-left:auto;margin-right:auto}.rubikaEditScroll{width:min(100%,560px);margin:auto}}
 </style><style>
 #chatView.channelMode .postCard{position:relative;padding-left:44px;overflow:visible}
-#chatView.channelMode .postViewIndicator{position:absolute;left:10px;top:10px;display:flex;align-items:center;gap:4px;color:#aab8c5;font-size:10px;direction:ltr;z-index:2}
-#chatView.channelMode .postViewIndicator .postEye{font-size:13px;color:#c5d0d9;opacity:.9}
+#chatView.channelMode .postViewIndicator{position:absolute;left:9px;top:9px;display:flex;align-items:center;gap:4px;color:#aab8c5;font-size:10px;direction:ltr;z-index:2;background:transparent;border:0;border-radius:0;padding:0;pointer-events:none}
+#chatView.channelMode .postViewIndicator .postEye{width:15px;height:15px;fill:none;stroke:#c5d0d9;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;opacity:.95}
 #chatView.channelMode .postViewIndicator b{font-weight:600;font-variant-numeric:tabular-nums}
 #chatView.channelMode .postForwardBtn{position:absolute;left:7px;top:50%;transform:translateY(-50%);width:30px;height:30px;padding:0;border-radius:50%;display:grid;place-items:center;background:#ffffff12;border:1px solid #ffffff40;color:#eaf1f6;font-size:17px;backdrop-filter:blur(8px);z-index:3}
 #chatView.channelMode .postForwardBtn:active{background:#ffffff30;transform:translateY(-50%) scale(.94)}
@@ -386,7 +386,7 @@ async function renderMessages(rows,kind="group"){
  if(kind==="channel")$("channelPostCount").textContent=rows.length.toLocaleString("fa-IR")+" پست";
  $("messages").innerHTML=rows.map(m=>{const mine=m.sender_id===user.id,author=escapeHtml(names[m.sender_id]||"عضو CYRUS"),time=new Date(m.created_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"}),quoted=quotedPosts[m.reply_to_id],quoteHtml=quoted?'<div class="postQuote"><small>پاسخ به پست</small><span>'+escapeHtml(quoted.body||"پست رسانه‌ای")+'</span></div>':"";
  const actions='<div class="toolbar"><button class="secondary" data-action="reply">پاسخ</button><button class="secondary" data-action="copy">کپی</button>'+(mine?'<button class="secondary" data-action="edit">ویرایش</button><button class="secondary" data-action="delete">حذف</button>':'')+'</div>';
- if(kind==="channel"){return '<article class="postCard" data-message="'+m.id+'" data-sender="'+m.sender_id+'" data-body="'+escapeHtml(m.body||"")+'" data-pinned="'+(m.pinned_at?"1":"0")+'" data-comments-enabled="'+(m.comments_enabled===false?"0":"1")+'"><div class="postViewIndicator" title="بازدید یکتا"><span class="postEye">◉</span><b data-view-count>۰</b></div><button type="button" class="postForwardBtn" data-action="forward" aria-label="هدایت پست" title="هدایت پست">➦</button><div class="postHead"><div class="postAuthorAvatar">'+escapeHtml((names[m.sender_id]||"ک").slice(0,1))+'</div><div class="postAuthor"><b>'+author+'</b></div><span class="postDate">'+time+'</span></div>'+quoteHtml+'<div class="postBody">'+escapeHtml(m.body||"")+'</div><div class="postMedia"></div>'+(m.message_type==="poll"?'<div class="pollWidget"></div>':"")+(m.pinned_at?'<div class="tag">📌 پست سنجاق‌شده</div>':"")+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':"")+'<div class="postReactions" aria-label="واکنش‌های ثبت‌شده"></div><div class="postMenu" hidden><div class="postReactionPicker" aria-label="انتخاب واکنش">'+["👍","👎","❤️","🔥","💯"].map(emoji=>'<button type="button" class="postReaction" data-reaction="'+emoji+'" aria-label="واکنش '+emoji+'">'+emoji+' <span>۰</span></button>').join("")+'</div>'+(channelPermissions.canPublish?'<button type="button" data-action="reply">پاسخ با نقل‌قول</button>':"")+'<button type="button" data-action="comments">دیدگاه‌ها</button>'+(mine?'<button type="button" data-action="edit">ویرایش پست</button><button type="button" data-action="delete">حذف پست</button>':"")+(channelPermissions.canEditPosts?'<button type="button" data-action="pin">'+(m.pinned_at?"برداشتن سنجاق":"سنجاق کردن")+'</button><button type="button" data-action="commentsToggle">'+(m.comments_enabled===false?"بازکردن دیدگاه":"بستن دیدگاه")+'</button>':"")+(channelPermissions.canViewStats?'<button type="button" data-action="stats">آمار پست</button>':"")+'</div></article>'}
+ if(kind==="channel"){return '<article class="postCard" data-message="'+m.id+'" data-sender="'+m.sender_id+'" data-body="'+escapeHtml(m.body||"")+'" data-pinned="'+(m.pinned_at?"1":"0")+'" data-comments-enabled="'+(m.comments_enabled===false?"0":"1")+'"><div class="postViewIndicator" title="بازدید یکتا" aria-label="تعداد بازدید"><svg class="postEye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><b data-view-count>۰</b></div><button type="button" class="postForwardBtn" data-action="forward" aria-label="هدایت پست" title="هدایت پست">➦</button><div class="postHead"><div class="postAuthorAvatar">'+escapeHtml((names[m.sender_id]||"ک").slice(0,1))+'</div><div class="postAuthor"><b>'+author+'</b></div><span class="postDate">'+time+'</span></div>'+quoteHtml+'<div class="postBody">'+escapeHtml(m.body||"")+'</div><div class="postMedia"></div>'+(m.message_type==="poll"?'<div class="pollWidget"></div>':"")+(m.pinned_at?'<div class="tag">📌 پست سنجاق‌شده</div>':"")+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':"")+'<div class="postReactions" aria-label="واکنش‌های ثبت‌شده"></div><div class="postMenu" hidden><div class="postReactionPicker" aria-label="انتخاب واکنش">'+["👍","👎","❤️","🔥","💯"].map(emoji=>'<button type="button" class="postReaction" data-reaction="'+emoji+'" aria-label="واکنش '+emoji+'">'+emoji+' <span>۰</span></button>').join("")+'</div>'+(channelPermissions.canPublish?'<button type="button" data-action="reply">پاسخ با نقل‌قول</button>':"")+'<button type="button" data-action="comments">دیدگاه‌ها</button>'+(mine?'<button type="button" data-action="edit">ویرایش پست</button><button type="button" data-action="delete">حذف پست</button>':"")+(channelPermissions.canEditPosts?'<button type="button" data-action="pin">'+(m.pinned_at?"برداشتن سنجاق":"سنجاق کردن")+'</button><button type="button" data-action="commentsToggle">'+(m.comments_enabled===false?"بازکردن دیدگاه":"بستن دیدگاه")+'</button>':"")+(channelPermissions.canViewStats?'<button type="button" data-action="stats">آمار پست</button>':"")+'</div></article>'}
  return '<div class="bubble '+(mine?"mine":"")+'" data-message="'+m.id+'" data-body="'+escapeHtml(m.body)+'">'+(kind==="group"?'<div class="senderName">'+author+'</div>':'')+(m.reply_to_id?'<div class="tag">پاسخ به پیام قبلی</div>':'')+'<div class="postBody">'+escapeHtml(m.body)+'</div>'+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':'')+'<div class="tag">'+time+'</div>'+actions+'</div>';
  }).join("")||'<div class="emptyState">'+(kind==="channel"?"هنوز پستی در این کانال منتشر نشده است.":"هنوز پیامی در این گفتگو وجود ندارد.")+'</div>';
  $("messages").scrollTop=$("messages").scrollHeight;if(kind==="channel"){if(postViewObserver){document.querySelectorAll("#messages .postCard").forEach(card=>{const id=card.dataset.message;if(id&&!viewedPostIds.has(id))postViewObserver.observe(card);});}await loadChannelExtras(rows);await loadPollWidgets(rows);}
@@ -436,6 +436,7 @@ $("searchBox").oninput=()=>{const q=$("searchBox").value.trim().toLowerCase();re
 function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).join("")||'<p class="tag">نتیجه‌ای پیدا نشد.</p>'}
 $("searchResults").onclick=$("people").onclick;
 $("backChats").onclick=async()=>{if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");document.querySelector('nav button[data-tab="chats"]').classList.add("active");$("chats").classList.remove("hidden");await loadChats()};
+$("replyStatus").onclick=()=>{if(replyToId){replyToId=null;$("replyStatus").textContent="";note("نقل‌قول لغو شد.");}};
 $("sendMessage").onclick=async()=>{
  const body=$("messageText").value.trim();
  if(!body||!currentChat||!user)return;
@@ -444,7 +445,11 @@ $("sendMessage").onclick=async()=>{
  try{
   const meta=await sb.from("conversations").select("kind").eq("id",currentChat).single();if(meta.error)throw meta.error;
   const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
-  if(replyToId)payload.reply_to_id=replyToId;
+  if(replyToId){
+   const quoted=await sb.from("messages").select("id").eq("id",replyToId).eq("conversation_id",currentChat).single();
+   if(quoted.error||!quoted.data)throw new Error("پست اصلی برای ثبت نقل‌قول پیدا نشد؛ دوباره گزینه پاسخ را بزن.");
+   payload.reply_to_id=quoted.data.id;
+  }
   const {data,error}=await sb.from("messages").insert(payload).select("id,sender_id,body,created_at,edited_at,reply_to_id").single();
   if(error)throw error;
   $("messageText").value="";replyToId=null;$("replyStatus").textContent="";
@@ -486,7 +491,12 @@ $("messages").onclick=async e=>{
  if(kind==="stats"){await showPostStats(id);return}
  if(kind==="reply"){
   if(currentChannelMeta?.kind==="channel"&&!channelPermissions.canPublish){note("فقط مدیران دارای اجازه انتشار می‌توانند به پست پاسخ بدهند.",true);return}
-  replyToId=id;$("replyStatus").textContent="پاسخ به پست: "+(text||"پست رسانه‌ای").slice(0,90)+" · برای لغو لمس کن.";return
+  const source=await sb.from("messages").select("id,conversation_id,body").eq("id",id).eq("conversation_id",currentChat).single();
+  if(source.error||!source.data){note("پست اصلی برای نقل‌قول پیدا نشد: "+(source.error?.message||"پست در دسترس نیست"),true);return;}
+  replyToId=source.data.id;
+  $("replyStatus").textContent="در حال پاسخ به: "+(source.data.body||"پست رسانه‌ای").slice(0,110)+"  × (برای لغو لمس کن)";
+  $("messageText").focus();
+  return
  }
  if(kind==="forward"){openForwardPost(id);return}
  if(kind==="edit"){
@@ -609,13 +619,13 @@ async function loadChannelInfoMembers(targetId="channelInfoMembers"){
 }
 function setChannelToggle(id,on){const el=$(id);el.classList.toggle("is-on",!!on);el.querySelector(".rubikaStatePill").textContent=on?"روشن":"خاموش";el.dataset.enabled=on?"1":"0";}
 function setChannelInfoEdit(on){
+ // The management screen saves with the checkmark in its header.
+ // Former standalone Save/Cancel controls no longer exist.
  $("channelInfoNameInput").value=currentChannelMeta?.title||"";
  $("channelInfoDescriptionInput").value=currentChannelMeta?.description||"";
- $("channelInfoUsernameInput").value=currentChannelMeta?.username||"";
+ $("channelInfoUsernameInput").value=currentChannelMeta?.is_private?"":(currentChannelMeta?.username||"");
  $("rubikaChannelTypeValue").textContent=currentChannelMeta?.is_private?"خصوصی":"عمومی";
  $("channelInfoEditPanel").classList.toggle("hidden",!on);
- $("channelInfoSaveBtn").classList.toggle("hidden",!on);
- $("channelInfoCancelBtn").classList.toggle("hidden",!on);
 }
 
 function toggleChannelProfilePanel(id){
