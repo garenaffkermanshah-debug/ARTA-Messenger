@@ -838,7 +838,7 @@ async function openChannelInfo(){
  if(!currentChat)return;
  let m=currentChannelMeta;
  if(!m||m.id!==currentChat){
-  const fresh=await sb.from("conversations").select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at").eq("id",currentChat).single();
+  const fresh=await sb.from("conversations").select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at,reactions_enabled").eq("id",currentChat).single();
   if(fresh.error){note("دریافت اطلاعات کانال ناموفق بود: "+fresh.error.message,true);return;}
   m=fresh.data;currentChannelMeta=m;
  }
