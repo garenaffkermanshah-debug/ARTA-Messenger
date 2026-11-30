@@ -95,13 +95,23 @@ $("authBtn").onclick=async()=>{
  const btn=$("authBtn");btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
  try{
   const email=$("email").value.trim();
+  // If a previous tap already completed OTP verification, reuse the live session.
+  const existing=await sb.auth.getSession();
+  if(existing.data?.session?.user){
+   user=existing.data.session.user;showApp();note("حساب از قبل تأیید شده؛ در حال بارگذاری...");
+   await ensureProfile();await refresh();return;
+  }
   if(!$("otpArea").classList.contains("hidden")){
    const token=normalizeDigits($("otp").value.trim()).replace(/\s/g,"");
    if(!/^\d{6}$/.test(token))throw new Error("کد باید دقیقاً ۶ رقم باشد.");
    const {data,error}=await sb.auth.verifyOtp({email,token,type:"email"});
    if(error)throw error;
    if(!data.user)throw new Error("کد تأیید شد اما حساب کاربری دریافت نشد. دوباره وارد شو.");
-   user=data.user;showApp();note("ورود انجام شد؛ در حال آماده‌سازی حساب...");
+   user=data.user;
+   // Confirm the session is persisted before changing screens.
+   const sessionCheck=await sb.auth.getSession();
+   if(!sessionCheck.data?.session)throw new Error("کد پذیرفته شد اما نشست ورود ذخیره نشد. صفحه را تازه‌سازی کن و دوباره وارد شو.");
+   user=sessionCheck.data.session.user;showApp();note("ورود موفق بود؛ حساب در حال بارگذاری است...");
    await ensureProfile();await refresh();
   }else{
    if(!email||!email.includes("@"))throw new Error("ایمیل معتبر وارد کن.");
