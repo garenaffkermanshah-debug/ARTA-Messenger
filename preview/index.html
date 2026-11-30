@@ -74,7 +74,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #chatView #channelHeadAvatar{position:relative;overflow:hidden;isolation:isolate;box-sizing:border-box;min-width:0;min-height:0}
 #chatView #channelHeadAvatar img{position:absolute;inset:0;display:block;width:100%;height:100%;max-width:none;max-height:none;min-width:0;min-height:0;object-fit:cover;object-position:center;border-radius:inherit}
 
-</style><style>
+ .searchRoomCard{gap:9px}.searchRoomCard .chatMeta{flex:1;min-width:0}.searchRoomCard>button{flex:0 0 auto;padding:8px 10px;font-size:11px;white-space:nowrap}</style><style>
 /* Rubika-like channel information page */
 .channelProfileScreen{position:fixed;inset:0;z-index:125;width:100vw;height:100dvh;min-height:0;max-width:none;background:#101b25;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;overflow:hidden;padding:0!important;border:0!important;border-radius:0!important;box-shadow:none!important}.channelInfoOverlay.channelProfileScreen{align-items:stretch;justify-content:flex-start;padding:0!important;background:#101b25;backdrop-filter:none}.channelInfoOverlay.channelProfileScreen.hidden,.channelProfileScreen.hidden{display:none!important}
 .channelProfileScreen.hidden{display:none!important}.channelProfileAppbar{height:58px;flex:0 0 58px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;padding:0 12px;background:#202d38;border-bottom:1px solid #34434e;color:#edf3f7}.channelProfileAppbar strong{text-align:center;font-size:15px}.channelProfileAppbar button{height:38px;width:38px;padding:0;background:transparent;color:#edf3f7;font-size:32px;line-height:1}
@@ -620,7 +620,7 @@ async function runGlobalSearch(){
   if(!pub.error)publicChannels=pub.data||[];
   if(run!==globalSearchRun)return;
   const peopleHtml=(people.data||[]).map(p=>personHtml(p)).join("");
-  const roomHtml=rooms.map(x=>'<div class="chatCard" data-search-chat="'+x.id+'"><div class="chatAvatar">'+(x.kind==="group"?"👥":"▣")+'</div><div class="chatMeta"><b>'+escapeHtml(x.title|| (x.kind==="group"?"گروه":"کانال"))+'</b><small>'+ (x.kind==="group"?"گروه":"کانال")+' · عضو هستی</small></div></div>').join("");
+  const roomHtml=rooms.map(x=>'<div class="chatCard searchRoomCard" data-search-chat="'+x.id+'"><div class="chatAvatar">'+(x.kind==="group"?"👥":"▣")+'</div><div class="chatMeta"><b>'+escapeHtml(x.title|| (x.kind==="group"?"گروه":"کانال"))+'</b><small>'+ (x.kind==="group"?"گروه":"کانال")+' · عضو هستی</small></div><button type="button" class="secondary" data-search-profile="'+x.id+'">نمایش پروفایل</button></div>').join("");
   const publicHtml=publicChannels.map(x=>'<div class="publicChannelCard"><b>'+escapeHtml(x.title||"کانال بدون نام")+'</b><p>'+escapeHtml(x.description||"بدون توضیحات")+'</p><small>'+Number(x.member_count||0).toLocaleString("fa-IR")+' عضو · کانال عمومی</small> <button class="secondary" data-public-join="'+x.id+'">مشاهده و عضویت</button></div>').join("");
   const messageHtml=messages.map(x=>'<div class="item searchMessageResult" data-search-chat="'+x.conversation_id+'" data-search-message="'+x.id+'"><b>'+escapeHtml((x.body||"").slice(0,180))+'</b><small>'+escapeHtml(personDate(x.created_at))+' · بازکردن پیام</small></div>').join("");
   const output=searchSection("کاربران",peopleHtml)+searchSection("گروه‌ها و کانال‌های عضو‌شده",roomHtml)+searchSection("کانال‌های عمومی",publicHtml)+searchSection("پیام‌ها",messageHtml);
@@ -633,6 +633,8 @@ $("globalSearchResults").onclick=async e=>{
  if(join){const {data,error}=await sb.rpc("cyrus_join_public_channel",{p_conversation_id:join.dataset.publicJoin});if(error){note(error.message,true);return}await refresh();await openChat(data);note("به کانال عمومی پیوستی.");return}
  const person=e.target.closest("[data-user]");
  if(person){try{await startChat(person.dataset.user)}catch(err){note(err.message,true)}return}
+ const profileButton=e.target.closest("[data-search-profile]");
+ if(profileButton){try{await openChat(profileButton.dataset.searchProfile);await openChannelInfo()}catch(err){note("نمایش پروفایل گفتگو ناموفق بود: "+err.message,true)}return}
  const room=e.target.closest("[data-search-chat]");
  if(room){try{await openChat(room.dataset.searchChat);const messageId=room.dataset.searchMessage;if(messageId){setTimeout(()=>{const target=$('messages').querySelector('[data-message="'+messageId+'"]');if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.add("searchHighlight");setTimeout(()=>target.classList.remove("searchHighlight"),1800)}},350)}}catch(err){note(err.message,true)}}
 };
