@@ -36,13 +36,13 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #chatView.channelMode #backChats{order:0;background:transparent;color:#eef3f8;font-size:22px;padding:7px 10px}
 #chatView.channelMode #roomHero,#chatView.channelMode #channelFeedTitle,#chatView.channelMode #chatDescription,#chatView.channelMode #replyStatus,#chatView.channelMode #messageSearch,#chatView.channelMode #composerHint{display:none!important}
 #chatView.channelMode .messages{position:relative;z-index:1;flex:1;height:auto;min-height:0;overflow-y:auto;padding:12px 9px 16px;gap:12px;background:transparent}
-#chatView.channelMode .postCard{width:min(100%,560px);align-self:flex-start;margin:0;background:#202d38;border:1px solid #34434e;border-radius:14px;padding:11px 13px;box-shadow:none}
+#chatView.channelMode .postCard{width:fit-content;max-width:min(100%,560px);min-width:0;box-sizing:border-box;align-self:flex-start;margin:0;background:#202d38;border:1px solid #34434e;border-radius:14px;padding:9px 11px;box-shadow:none}
 #chatView.channelMode .postHead{margin-bottom:8px;gap:8px}
 #chatView.channelMode .postAuthorAvatar{width:30px;height:30px;flex-basis:30px;font-size:12px}
 #chatView.channelMode .postAuthor b{font-size:11px;color:#e4edf4}
 #chatView.channelMode .postAuthor small{display:none}
 #chatView.channelMode .postDate{font-size:9px}
-#chatView.channelMode .postBody{font-size:13px;line-height:1.9;padding:0 1px 5px}
+#chatView.channelMode .postBody{font-size:13px;line-height:1.75;padding:0 1px 2px;overflow-wrap:anywhere;white-space:pre-wrap}
 #chatView.channelMode .postFoot{margin-top:7px;padding-top:7px;font-size:9px;border-color:#35434d}
 #chatView.channelMode .postFoot .toolbar button{font-size:9px;padding:5px 8px}
 #chatView.channelMode .chatComposer{position:relative;z-index:2;flex:0 0 auto;margin:0;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:#202d38;border-top:1px solid #34414d;display:flex;align-items:center;gap:8px}
