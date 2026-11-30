@@ -1,4 +1,5 @@
 name: CYRUS Android Debug APK
+# Rebuild after Supabase credentials update
 
 on:
   push:
