@@ -68,7 +68,57 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 .channelProfilePrivateLine{display:flex!important;align-items:center;justify-content:space-between;gap:12px;padding:11px 0;border-bottom:1px solid #34434e}.channelProfilePrivateLine span{display:grid;gap:4px}.channelProfilePrivateLine b{font-size:12px;color:#e2eaf0}.channelProfilePrivateLine small{font-size:10px;color:#9eabb5}.channelProfilePrivateLine input{width:20px;height:20px;margin:0}.channelProfileFormActions{display:flex;gap:8px;margin-top:13px}.channelProfileFormActions button{flex:1;padding:10px;font-size:12px}
 #channelInfoInviteHistory .inviteRow{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid #34434e;font-size:11px}#channelInfoInviteHistory .inviteRow span{flex:1;min-width:0;overflow-wrap:anywhere}#channelInfoInviteHistory .inviteRow button{font-size:10px;padding:7px 9px}#channelHeadAvatar img{width:100%;height:100%;border-radius:50%;object-fit:cover}
 @media(min-width:700px){.channelProfileContent{padding:18px 18px 34px}.channelProfileHero{padding-top:32px}.channelProfileManagementGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></head>
+<style>
+/* Compact, aligned channel profile cards */
+.channelProfileHero{padding:16px 14px 13px}
+.channelProfileAvatarWrap{width:78px;height:78px;margin:0 auto 9px;border-width:3px;box-shadow:0 4px 14px #0004}
+.channelProfileAvatarFallback{font-size:32px}
+.channelProfileHero h2{font-size:18px;margin-bottom:6px}
+.channelProfileBadges{gap:6px}
+.channelProfileBadges span{font-size:10px;padding:4px 8px}
+.channelProfileStats{margin:12px auto 0;max-width:360px}
+.channelProfileStats>div{padding:0 7px;gap:2px}
+.channelProfileStats b{font-size:15px}
+.channelProfileStats small{font-size:9px}
+.channelProfileContent{width:min(100%,560px);padding:9px 10px 20px;gap:8px}
+.channelProfileCard{padding:10px 12px;border-radius:12px;box-shadow:none}
+.channelProfileSectionTitle{gap:7px;margin-bottom:7px}
+.channelProfileSectionTitle h3{font-size:12px}
+.channelProfileSectionTitle>span{font-size:15px}
+.channelProfileSectionTitle button{padding:6px 9px;font-size:10px;border-radius:9px}
+.channelProfileDescription{font-size:11px;line-height:1.75}
+.channelProfileHint{font-size:10px;line-height:1.65;margin:2px 0 7px}
+.channelProfileLinkRow{gap:6px;padding:6px 8px;border-radius:9px}
+.channelProfileLinkValue{font-size:10px}
+.channelProfileLinkRow button{padding:6px 10px;font-size:10px;border-radius:8px}
+.channelProfileLinkActions{gap:6px;margin-top:7px}
+.channelProfileLinkActions button{padding:7px 8px;font-size:10px;border-radius:9px}
+.channelProfileMembers{max-height:230px}
+.channelProfileMembers .channelInfoMember{gap:7px;padding:7px 0;font-size:11px}
+.channelProfileMembers .channelInfoMember button{padding:5px 7px;font-size:9px}
+.channelProfileManagementGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.channelProfileManagementGrid button{min-width:0;min-height:54px;display:grid;align-content:center;justify-content:stretch;justify-items:start;gap:4px;padding:9px 10px;border-radius:10px}
+.channelProfileManagementGrid button b{font-size:10px}
+.channelProfileManagementGrid button small{font-size:9px;line-height:1.5}
+.channelProfileSubPanel{margin-top:9px;padding-top:9px}
+.channelProfileSubPanel h4{font-size:12px;margin-bottom:8px}
+.channelProfileSubPanel label{font-size:10px;margin:7px 0 3px}
+.channelProfileSubPanel input:not([type=checkbox]),.channelProfileSubPanel textarea{padding:10px;margin:3px 0;border-radius:9px;font-size:11px}
+.channelProfilePhotoEdit{gap:8px;padding:6px 0 9px}
+.channelProfilePhotoEdit b{font-size:10px}
+.channelProfilePhotoEdit small{font-size:9px}
+.channelProfilePhotoEdit button{padding:6px 8px;font-size:10px}
+.channelProfileMiniAvatar{width:36px;height:36px;flex-basis:36px}
+.channelProfilePrivateLine{padding:8px 0}
+.channelProfilePrivateLine b{font-size:10px}
+.channelProfilePrivateLine small{font-size:9px}
+.channelProfilePrivateLine input{width:18px;height:18px}
+.channelProfileFormActions{gap:7px;margin-top:9px}
+.channelProfileFormActions button{padding:8px;font-size:10px;border-radius:9px}
+#channelInfoInviteHistory .inviteRow{gap:6px;padding:7px 0;font-size:10px}
+#channelInfoInviteHistory .inviteRow button{padding:5px 7px;font-size:9px}
+@media(min-width:700px){.channelProfileContent{padding:12px 14px 24px;gap:9px}.channelProfileHero{padding:19px 16px 15px}.channelProfileAvatarWrap{width:84px;height:84px}.channelProfileManagementGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
 <section id="auth" class="panel">
