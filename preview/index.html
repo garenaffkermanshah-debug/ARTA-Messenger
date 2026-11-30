@@ -33,7 +33,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #chatView.channelMode #chatInfo{display:block;position:static;order:0;flex:0 0 34px;width:34px;height:40px;background:transparent;color:#e5edf5;padding:4px;font-size:22px}
 #chatView.channelMode #addMember{display:none}
 #chatView.channelMode #backChats{order:0;background:transparent;color:#eef3f8;font-size:22px;padding:7px 10px}
-#chatView.channelMode #channelSettingsPanel,#chatView.channelMode #roomHero,#chatView.channelMode #channelFeedTitle,#chatView.channelMode #chatDescription,#chatView.channelMode #replyStatus,#chatView.channelMode #messageSearch,#chatView.channelMode #composerHint{display:none!important}
+#chatView.channelMode #roomHero,#chatView.channelMode #channelFeedTitle,#chatView.channelMode #chatDescription,#chatView.channelMode #replyStatus,#chatView.channelMode #messageSearch,#chatView.channelMode #composerHint{display:none!important}
 #chatView.channelMode .messages{position:relative;z-index:1;flex:1;height:auto;min-height:0;overflow-y:auto;padding:12px 9px 16px;gap:12px;background:transparent}
 #chatView.channelMode .postCard{width:min(100%,560px);align-self:flex-start;margin:0;background:#202d38;border:1px solid #34434e;border-radius:14px;padding:11px 13px;box-shadow:none}
 #chatView.channelMode .postHead{margin-bottom:8px;gap:8px}
@@ -62,7 +62,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 <section id="app" class="hidden">
 <div id="notice"></div>
 <nav id="tabs"><button data-tab="chats" class="active">گفتگوها</button><button data-tab="people">یاران</button><button data-tab="search">جستجو</button><button data-tab="settings">تنظیمات</button></nav>
-<section id="chats" class="panel tab"><div class="sectionTitle"><h3>گفتگوها</h3><span class="tag">پیام‌های شخصی و گروهی</span></div><div id="communityTools" class="roomTools"><p>یک فضای گفتگو بساز یا گفتگوهای قبلی را باز کن.</p><div class="toolbar"><button id="newGroup">＋ ساخت گروه</button><button id="newChannel" class="secondary">▣ ساخت کانال</button></div></div><div id="chatList"></div></section>
+<section id="chats" class="panel tab"><div class="sectionTitle"><h3>گفتگوها</h3><span class="tag">پیام‌های شخصی و گروهی</span></div><div id="communityTools" class="roomTools"><p>یک فضای گفتگو بساز یا گفتگوهای قبلی را باز کن.</p><div class="toolbar"><button id="newGroup">＋ ساخت گروه</button><button id="newChannel" class="secondary">▣ ساخت کانال</button><button id="joinChannel" class="secondary">ورود با کد کانال</button></div></div><div id="chatList"></div></section>
 <section id="people" class="panel tab hidden"></section>
 <section id="search" class="panel tab hidden"><h3>جستجوی کاربران</h3><input id="searchBox" placeholder="نام یا نام کاربری را بنویس"><div id="searchResults"></div></section>
 <section id="settings" class="panel tab hidden"><h3>تنظیمات</h3><div class="item"><b>حساب متصل</b><small id="account"></small></div><h4>مدیریت برنامه</h4><div class="settingsActions"><button id="refresh" class="secondary">↻ تازه‌سازی اطلاعات</button><button id="logout" class="secondary">خروج از حساب</button></div><p class="tag">تازه‌سازی، فهرست گفتگوها و کاربران را دوباره بارگذاری می‌کند.</p><hr style="border-color:var(--line);margin:18px 0"><label>نام نمایشی</label><input id="displayName" maxlength="50"><label>نام کاربری</label><input id="username" maxlength="30"><label>درباره من</label><textarea id="bio" rows="3" maxlength="160"></textarea><button id="saveProfile">ذخیره تغییرات</button><p class="tag">تنظیمات قابل‌تغییر از سرور در این بخش آزمایش می‌شوند.</p></section>
@@ -73,7 +73,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 const SUPABASE_URL="__SUPABASE_URL__";
 const SUPABASE_KEY="__SUPABASE_KEY__";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={};
+let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false;
 const $=id=>document.getElementById(id);
 function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":"";$("authNotice").textContent=s||"";$("authNotice").className=bad?"error":""}
 function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
@@ -121,7 +121,7 @@ async function openChat(id){
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;
  const canManage=meta.data.created_by===user.id||["owner","admin"].includes(mine.data?.role),canPost=kind!=="channel"||canManage;
- $("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":"گفتگوی شخصی");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
+ canManageCurrentChannel=meta.data.created_by===user.id;$("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":"گفتگوی شخصی");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
  $("chatView").classList.toggle("channelMode",kind==="channel");$("channelSettingsPanel").classList.add("hidden");$("channelSettingTitle").value=meta.data.title||"";$("channelSettingDescription").value=meta.data.description||"";$("channelSettingPrivate").checked=!!meta.data.is_private;$("copyChannelInvite").dataset.code=meta.data.invite_code||"";$("channelSettingTitle").disabled=!canManage;$("channelSettingDescription").disabled=!canManage;$("channelSettingPrivate").disabled=!canManage;$("saveChannelSettings").classList.toggle("hidden",!canManage);$("copyChannelInvite").classList.toggle("hidden",!canManage);$("channelHeadAvatar").textContent=(meta.data.title||"ک").trim().slice(0,1);$("channelMemberCount").textContent=(members.count||0).toLocaleString("fa-IR")+(meta.data.is_private?" عضو · خصوصی":" مشترک");$("chatInfo").textContent="⋮";$("backChats").textContent="➜";
  $("chatDescription").textContent=kind==="channel"?"کانال انتشار پست؛ فقط مدیران می‌توانند منتشر کنند":kind==="group"?"گروه گفت‌وگوی آزاد اعضا":"گفتگوی خصوصی";
  $("addMember").classList.toggle("hidden",kind==="direct"||!canManage);$("roomHero").classList.toggle("hidden",kind==="direct");$("roomMark").textContent=kind==="channel"?"▣":"👥";
@@ -251,6 +251,7 @@ async function cyrusCreateRoom(kind){
 }
 $("newGroup").onclick=()=>cyrusCreateRoom("group");
 $("newChannel").onclick=()=>cyrusCreateRoom("channel");
+$("joinChannel").onclick=async()=>{const code=prompt("کد دعوت کانال را وارد کن:");if(!code||!code.trim())return;const {data,error}=await sb.rpc("cyrus_join_channel",{p_invite_code:code.trim()});if(error){note("ورود به کانال ناموفق بود: "+error.message,true);return}await refresh();await openChat(data);note("با موفقیت به کانال پیوستی.")};
 $("addMember").onclick=async()=>{
  if(!currentChat){note("ابتدا یک گفتگو باز کن.",true);return}
  const title=prompt("نام کاربری دقیق فرد:");if(!title)return;
@@ -269,7 +270,7 @@ async function loadChannelMembers(){
  $("channelSettingsCount").textContent=ids.length+" عضو";
  $("channelMemberList").innerHTML=m.data.map(x=>{
   const role=x.role==="owner"?"سازنده":x.role==="admin"?"مدیر":"عضو";
-  const controls=x.role==="owner"||x.user_id===user.id?"":(x.role==="admin"?'<button class="secondary" data-member-action="demote" data-member="'+x.user_id+'">لغو مدیریت</button>':'<button class="secondary" data-member-action="promote" data-member="'+x.user_id+'">مدیر کردن</button>')+'<button class="secondary" data-member-action="remove" data-member="'+x.user_id+'">حذف</button>';
+  const controls=!canManageCurrentChannel||x.role==="owner"||x.user_id===user.id?"":(x.role==="admin"?'<button class="secondary" data-member-action="demote" data-member="'+x.user_id+'">لغو مدیریت</button>':'<button class="secondary" data-member-action="promote" data-member="'+x.user_id+'">مدیر کردن</button>')+'<button class="secondary" data-member-action="remove" data-member="'+x.user_id+'">حذف</button>';
   return '<div class="memberRow"><span>'+escapeHtml(names[x.user_id]||"کاربر")+' · '+role+'</span>'+controls+'</div>';
  }).join("")||'<p class="tag">عضوی وجود ندارد.</p>';
 }
