@@ -25,8 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.OtpType
-import io.github.jan.supabase.auth.providers.OTP
+import io.github.jan.supabase.auth.providers.builtin.OTP
 import kotlinx.coroutines.launch
 
 private val Ink = Color(0xFF090B10)
