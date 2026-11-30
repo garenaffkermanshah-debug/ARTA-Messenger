@@ -784,13 +784,50 @@ $("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelI
 $("rubikaProfileTabs").onclick=async e=>{const b=e.target.closest("[data-profile-tab]");if(!b)return;document.querySelectorAll("#rubikaProfileTabs button").forEach(x=>x.classList.toggle("active",x===b));const kind=b.dataset.profileTab;const q=await sb.from("messages").select("id,body,message_type,media_url,created_at").eq("conversation_id",currentChat).is("deleted_at",null).order("created_at",{ascending:false}).limit(100);if(q.error){$("rubikaProfileTabContent").textContent=q.error.message;return;}const rows=q.data||[];const filtered=rows.filter(x=>kind==="media"?!!x.media_url:kind==="files"?x.message_type==="file":kind==="links"?/https?:\/\//i.test(x.body||""):kind==="music"?/audio|music/i.test(x.media_mime_type||x.message_type||""):kind==="voice"?/voice|audio/i.test(x.message_type||""):false);$("rubikaProfileTabContent").innerHTML=filtered.map(x=>'<div class="rubikaSubPageRow"><span>'+escapeHtml((x.body||x.message_type||"محتوا").slice(0,70))+'</span><small>'+new Date(x.created_at).toLocaleDateString("fa-IR")+'</small></div>').join("")||'<p>محتوایی در این بخش وجود ندارد.</p>';};
 document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener("click",async()=>{
  const action=b.dataset.profileAction;
- if(action==="members"){await loadChannelInfoMembers();$("channelInfoMembers").classList.remove("hidden");$("channelInfoMembers").scrollIntoView({behavior:"smooth"});return;}
- if(action==="admins"){const r=await sb.from("conversation_members").select("user_id,role").eq("conversation_id",currentChat).eq("role","admin");const ids=(r.data||[]).map(x=>x.user_id),p=ids.length?await sb.from("profiles").select("id,display_name,username").in("id",ids):{data:[]};const map=Object.fromEntries((p.data||[]).map(x=>[x.id,x.display_name||x.username||"مدیر"]));$("rubikaSubPageTitle").textContent="مدیران کانال";$("rubikaSubPageBody").innerHTML=(r.data||[]).map(x=>'<div class="rubikaSubPageRow"><span>'+escapeHtml(map[x.user_id]||"مدیر")+'</span><small>مدیر</small></div>').join("")||'<p>مدیری برای این کانال ثبت نشده است.</p>';$("rubikaSubPage").classList.remove("hidden");$("rubikaSubPage").scrollIntoView({behavior:"smooth"});return;}
- if(action==="settings"){if($("channelProfileGear").classList.contains("hidden")){note("تنظیمات مدیریتی فقط برای مدیران است.",true);return;}$("channelProfileGear").click();return;}
- if(action==="mute"){let a=JSON.parse(localStorage.getItem("cyrus_muted_channels")||"[]");a=a.includes(currentChat)?a.filter(x=>x!==currentChat):[...a,currentChat];localStorage.setItem("cyrus_muted_channels",JSON.stringify(a));b.querySelector("small").textContent=a.includes(currentChat)?"فعال‌کردن صدا":"بی‌صدا کردن";note(a.includes(currentChat)?"کانال بی‌صدا شد.":"صدای کانال فعال شد.");return;}
- if(action==="share"){if(!channelProfileInviteLink){note("لینک دعوت فعالی برای این کانال وجود ندارد.",true);return;}if(navigator.share){try{await navigator.share({title:currentChannelMeta.title||"کانال",url:channelProfileInviteLink});}catch(e){if(e.name!=="AbortError")note(e.message,true);}}else{await navigator.clipboard.writeText(channelProfileInviteLink);note("لینک دعوت کپی شد.");}return;}
- if(action==="leave"){if(!confirm("از این کانال خارج می‌شوی؟"))return;const {error}=await sb.rpc("cyrus_leave_channel",{p_conversation_id:currentChat});if(error){note(error.message,true);return;} if(currentChannelMeta?.kind==="group"){const {error}=await sb.from("conversation_members").delete().eq("conversation_id",currentChat).eq("user_id",user.id);if(error){note("ترک گروه ناموفق بود: "+error.message,true);return;}}else{const {error}=await sb.rpc("cyrus_leave_channel",{p_conversation_id:currentChat});if(error){note(error.message,true);return;}} $("channelInfoOverlay").classList.add("hidden");$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");await loadChats();note(currentChannelMeta?.kind==="group"?"از گروه خارج شدی.":"از کانال خارج شدی.");return;}
- if(action==="group"){note("برای این کانال هنوز گفتگوی گروهی متصل نشده است.");}
+ try{
+  if(action==="group"){ $("channelInfoOverlay").classList.add("hidden"); $("channelManagementScreen").classList.add("hidden"); $("chatView").scrollTop=0; return; }
+  if(action==="members"){
+   $("rubikaSubPage").classList.add("hidden");
+   const box=$("channelInfoMembers");box.classList.remove("hidden");
+   await loadChannelInfoMembers();box.scrollIntoView({behavior:"smooth",block:"nearest"});return;
+  }
+  if(action==="admins"){
+   const r=await sb.from("conversation_members").select("user_id,role").eq("conversation_id",currentChat).in("role",["owner","admin"]).order("joined_at");
+   if(r.error)throw r.error;
+   const ids=(r.data||[]).map(x=>x.user_id),p=ids.length?await sb.from("profiles").select("id,display_name,username").in("id",ids):{data:[],error:null};
+   if(p.error)throw p.error;
+   const map=Object.fromEntries((p.data||[]).map(x=>[x.id,x.display_name||x.username||"مدیر"]));
+   $("rubikaSubPageTitle").textContent="مدیران و سازنده";
+   $("rubikaSubPageBody").innerHTML=(r.data||[]).map(x=>'<div class="rubikaSubPageRow"><span>'+escapeHtml(map[x.user_id]||"مدیر")+'</span><small>'+(x.role==="owner"?"سازنده":"مدیر")+'</small></div>').join("")||'<p>مدیری برای این گفتگو ثبت نشده است.</p>';
+   $("rubikaSubPage").classList.remove("hidden");$("rubikaSubPage").scrollIntoView({behavior:"smooth",block:"nearest"});return;
+  }
+  if(action==="settings"){
+   if($("channelProfileGear").classList.contains("hidden")){note("تنظیمات مدیریتی فقط برای سازنده یا مدیر دارای مجوز است.",true);return;}
+   $("channelProfileGear").click();return;
+  }
+  if(action==="mute"){
+   let a=JSON.parse(localStorage.getItem("cyrus_muted_channels")||"[]");
+   const muted=a.includes(currentChat);a=muted?a.filter(x=>x!==currentChat):[...a,currentChat];
+   localStorage.setItem("cyrus_muted_channels",JSON.stringify(a));
+   b.querySelector("small").textContent=muted?"بی‌صدا کردن":"فعال‌کردن صدا";
+   note(muted?"صدای گفتگو فعال شد.":"گفتگو در این دستگاه بی‌صدا شد.");return;
+  }
+  if(action==="share"){
+   let link=channelProfileInviteLink;
+   if(!link&&currentChannelMeta?.kind==="channel"&&!currentChannelMeta.is_private&&currentChannelMeta.username)link=publicChannelUrl(currentChannelMeta.username);
+   if(!link){note("برای این گروه یا کانال هنوز لینک دعوت فعالی وجود ندارد.",true);return;}
+   if(navigator.share){try{await navigator.share({title:currentChannelMeta?.title||"گفتگو در CYRUS",text:currentChannelMeta?.description||"دعوت به گفتگو",url:link});}catch(e){if(e.name!=="AbortError")throw e;}}
+   else{await navigator.clipboard.writeText(link);note("لینک دعوت کپی شد.");}return;
+  }
+  if(action==="leave"){
+   const isGroup=currentChannelMeta?.kind==="group";
+   if(!confirm(isGroup?"از این گروه خارج می‌شوی؟":"از این کانال خارج می‌شوی؟"))return;
+   if(isGroup){const r=await sb.from("conversation_members").delete().eq("conversation_id",currentChat).eq("user_id",user.id);if(r.error)throw r.error;}
+   else{const r=await sb.rpc("cyrus_leave_channel",{p_conversation_id:currentChat});if(r.error)throw r.error;}
+   if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null;}
+   $("channelInfoOverlay").classList.add("hidden");$("chatView").classList.add("hidden");document.body.classList.remove("chat-open");$("tabs").classList.remove("hidden");$("chats").classList.remove("hidden");await loadChats();note(isGroup?"از گروه خارج شدی.":"از کانال خارج شدی.");return;
+  }
+ }catch(error){console.error("CYRUS profile action failed",action,error);note("اجرای گزینه پروفایل ناموفق بود: "+(error.message||"خطای نامشخص"),true);}
 }));
 
 $("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
