@@ -242,7 +242,6 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
    <button type="button" class="rubikaSettingRow" id="channelInfoManageInvitesBtn"><span><b>لینک‌های دعوت</b></span><span><svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 13v6H4V5h6"/></svg></span></button>
   </section>
   <section class="rubikaEditSection rubikaDeleteSection"><button id="rubikaDeleteChannel" type="button">حذف کانال</button></section>
-  <div class="rubikaSaveBar"><button id="channelInfoSaveBtn" type="button">ذخیره تغییرات</button><button id="channelInfoCancelBtn" class="secondary" type="button">انصراف</button></div>
   <div id="channelInfoEditPanel" class="hidden"></div><div id="rubikaSubPage" class="rubikaSubPanel hidden"><h4 id="rubikaSubPageTitle"></h4><div id="rubikaSubPageBody"></div></div>
   <div id="channelInfoMembersManagePanel" class="rubikaSubPanel hidden"><h4>مدیریت اعضا و مدیران</h4><div id="channelInfoManageMembersList"></div></div>
   <div id="channelInfoInvitesPanel" class="rubikaSubPanel hidden"><h4>لینک‌های دعوت</h4><p class="channelProfileHint">لینک جدید بدون محدودیت زمانی و تعداد استفاده ساخته می‌شود.</p><button id="channelInfoCreateInvitePanelBtn" type="button">＋ ساخت لینک جدید</button><div id="channelInfoInviteHistory"></div></div>
@@ -605,7 +604,7 @@ async function openChannelInfo(){
  await renderChannelAvatar(m.avatar_path,m.title);await refreshChannelProfileInvite();$("channelInfoOverlay").classList.remove("hidden");
 }
 $("channelHeadAvatar").onclick=openChannelInfo;$("chatTitle").onclick=openChannelInfo;$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
-$("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>$("channelManagementBack").click();
+$("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>saveChannelProfileNow();
 $("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelInfoMembersManagePanel");$("channelInfoManageInvitesBtn").onclick=()=>toggleChannelProfilePanel("channelInfoInvitesPanel");
 
 $("rubikaChannelType").onclick=async()=>{if(currentChannelMeta?.created_by!==user?.id&&currentChannelRole!=="admin"&&!channelPermissions.canEditInfo){note("فقط سازنده یا مدیر دارای مجوز می‌تواند نوع کانال را تغییر دهد.",true);return;}const next=!currentChannelMeta.is_private;let chosen=null;if(!next){chosen=prompt("نام کاربری عمومی کانال را انتخاب کن (۴ تا ۳۰ حرف انگلیسی، عدد یا زیرخط):",currentChannelMeta.username||"");if(chosen===null)return;chosen=chosen.trim().replace(/^@/,"");if(!/^[a-z][a-z0-9_]{3,29}$/i.test(chosen)){note("نام کاربری معتبر نیست؛ با حرف انگلیسی شروع شود و ۴ تا ۳۰ نویسه باشد.",true);return;}}const {data,error}=await sb.rpc("cyrus_set_channel_visibility",{p_conversation_id:currentChat,p_is_private:next,p_username:chosen});if(error){note("تغییر نوع کانال انجام نشد: "+error.message,true);return;}currentChannelMeta.is_private=next;currentChannelMeta.username=data;$("rubikaChannelTypeValue").textContent=next?"خصوصی":"عمومی";$("channelInfoSubtitle").textContent=next?"خصوصی":"عمومی";$("channelInfoUsername").textContent=next?"کانال خصوصی":"@"+data;$("channelInfoUsernameInput").value=next?"":data;$("channelInfoUsernameInput").classList.toggle("hidden",next);$("channelInfoUsernameLabel").classList.toggle("hidden",next);await refreshChannelProfileInvite();note(next?"کانال خصوصی شد و شناسه دعوت اختصاصی ساخته شد.":"کانال عمومی شد و نام کاربری ثبت شد.");};
@@ -627,7 +626,7 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
  if(action==="group"){note("برای این کانال هنوز گفتگوی گروهی متصل نشده است.");}
 }));
 
-$("channelInfoCancelBtn").onclick=()=>{setChannelInfoEdit(false);$("channelInfoNameInput").value=currentChannelMeta?.title||"";$("channelInfoDescriptionInput").value=currentChannelMeta?.description||"";$("channelInfoUsernameInput").value=currentChannelMeta?.username||"";};$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
+$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
 $("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 async function saveChannelProfileNow(){
  if(!currentChat){
@@ -636,7 +635,7 @@ async function saveChannelProfileNow(){
  }
  note("درخواست ذخیره‌سازی اجرا شد؛ در حال ارتباط با سرور...");
 
- const saveButton=$("channelInfoSaveBtn");
+ const saveButton=$("channelProfileGearClose");
  if(saveButton.disabled)return;
  const id=currentChat;
  const title=$("channelInfoNameInput").value.trim();
@@ -646,7 +645,8 @@ async function saveChannelProfileNow(){
  if(title.length>80||description.length>500){note("نام کانال حداکثر ۸۰ و توضیحات حداکثر ۵۰۰ نویسه است.",true);return;}
  saveButton.disabled=true;
  const oldLabel=saveButton.textContent;
- saveButton.textContent="در حال ذخیره...";
+ saveButton.disabled=true;
+ saveButton.textContent="…";
  try{
   const {data,error}=await sb.rpc("cyrus_save_channel_profile",{
    p_conversation_id:id,
@@ -679,23 +679,7 @@ async function saveChannelProfileNow(){
  }
 }
 window.cyrusSaveChannelProfileNow=saveChannelProfileNow;
-$("channelInfoSaveBtn").onclick=async function(event){
- event.preventDefault();
- const button=this;
- button.disabled=true;
- const original=button.textContent;
- button.textContent="در حال ذخیره...";
- note("کلیک ذخیره دریافت شد؛ در حال بررسی اطلاعات...");
- try{
-  await saveChannelProfileNow();
- }catch(error){
-  console.error("Direct channel save click failed",error);
-  note("خطای ذخیره‌سازی: "+(error?.message||"نامشخص"),true);
- }finally{
-  button.disabled=false;
-  button.textContent=original;
- }
-};
+
 $("channelInfoAvatarFile").onchange=async()=>{
  const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){note("فقط تصویر JPG، PNG یا WEBP مجاز است.",true);$("channelInfoAvatarFile").value="";return;}
