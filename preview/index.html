@@ -118,7 +118,11 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #channelInfoInviteHistory .inviteRow{gap:6px;padding:7px 0;font-size:10px}
 #channelInfoInviteHistory .inviteRow button{padding:5px 7px;font-size:9px}
 @media(min-width:700px){.channelProfileContent{padding:12px 14px 24px;gap:9px}.channelProfileHero{padding:19px 16px 15px}.channelProfileAvatarWrap{width:84px;height:84px}.channelProfileManagementGrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-</style></style></head>
+</style></style><style>
+/* Channel profile: member-facing header and gear-only management */
+.channelProfileAppbar{grid-template-columns:42px 1fr 42px}.channelProfileGear{font-size:21px!important;border-radius:50%!important;background:#30414d!important;border:1px solid #536574!important;color:#f0d7a5!important}.channelProfileUsername{direction:ltr;text-align:center;margin:10px auto 0;color:#d9bd86;font-size:13px;font-weight:bold;letter-spacing:.3px}.channelProfileManagementMenu{position:absolute;z-index:8;top:58px;right:10px;left:10px;max-height:calc(100dvh - 76px);overflow:auto;width:auto;max-width:560px;margin:0 auto;padding:13px;background:#172630;border:1px solid #52616b;border-radius:15px;box-shadow:0 18px 55px #000b}.channelProfileManagementMenu .channelProfileSectionTitle{margin-bottom:10px}.channelProfileManagementGrid{grid-template-columns:1fr 1fr}.channelProfileUsernameEdit{display:flex;align-items:center;gap:7px;direction:ltr}.channelProfileUsernameEdit>span{color:#d9bd86;font-weight:bold}.channelProfileUsernameEdit input{flex:1;min-width:0;margin:4px 0!important;text-align:left}.channelProfileUsernameEdit button{white-space:nowrap;padding:9px 10px;font-size:11px}.channelProfileLinkCard{order:1}.channelProfileContent{gap:9px}.channelProfileCard{padding:12px}.channelProfileHero{padding:20px 14px 16px}.channelProfileAvatarWrap{width:88px;height:88px;margin-bottom:10px}.channelProfileAvatarFallback{font-size:36px}
+@media(max-width:420px){.channelProfileUsernameEdit{flex-wrap:wrap}.channelProfileUsernameEdit input{min-width:55%}.channelProfileManagementGrid{grid-template-columns:1fr}}
+</style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
 <section id="auth" class="panel">
@@ -137,26 +141,26 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 <section id="chatView" class="panel hidden"><div class="chatHeader"><button id="chatInfo" class="secondary channelMenu" aria-label="گزینه‌ها">⋮</button><div id="channelHeadAvatar" class="channelHeadAvatar">ک</div><div class="channelHeadText"><h3 id="chatTitle">گفتگو</h3><small id="channelMemberCount"></small></div><span id="chatKind" class="kindTag">گفتگو</span><div class="chatTools"><button id="addMember" class="secondary">اعضا +</button><button id="backChats" class="secondary">➜</button></div></div><div id="channelSettingsPanel" class="channelSettingsPanel hidden"><div class="sectionTitle"><h3>اطلاعات و تنظیمات کانال</h3><button id="closeChannelSettings" class="secondary">بستن</button></div><label>نام کانال</label><input id="channelSettingTitle" maxlength="80"><label>توضیحات کانال</label><textarea id="channelSettingDescription" rows="3" maxlength="500"></textarea><label class="settingLine"><span>کانال خصوصی (فقط با دعوت)</span><input id="channelSettingPrivate" type="checkbox"></label><div class="settingsButtons"><button id="saveChannelSettings">ذخیره تغییرات</button><button id="copyChannelInvite" class="secondary">کپی کد دعوت قدیمی</button><button id="createInviteLink" class="secondary">ساخت لینک دعوت</button></div><label>انقضای لینک (ساعت؛ خالی = بدون انقضا)</label><input id="inviteExpiryHours" type="number" min="1" max="8760" placeholder="مثلاً 24"><label>حداکثر دفعات استفاده (خالی = نامحدود)</label><input id="inviteMaxUses" type="number" min="1" max="100000" placeholder="مثلاً 50"><div id="channelInviteList"></div><div class="settingLine"><b>اعضا و مدیران</b><span id="channelSettingsCount"></span></div><div id="channelMemberList"></div></div><div id="roomHero" class="roomHero hidden"><div class="channelCover"></div><div class="channelIdentity"><div class="channelAvatar" id="roomMark">▣</div><div class="channelNameBlock"><h2 id="roomHeroTitle"></h2><small>کانال در پیام‌رسان CYRUS</small></div></div><p id="roomHeroDescription"></p><div class="roomStats"><span id="roomMemberCount"></span><span id="roomRole"></span></div></div><div id="channelFeedTitle" class="channelFeedTitle hidden"><b>پست‌های کانال</b><span id="channelPostCount"></span><button id="createPoll" class="secondary">＋ نظرسنجی</button></div><div id="chatDescription" class="tag" style="margin:10px 0 14px"></div><div class="tag" id="replyStatus"></div><input id="messageSearch" placeholder="جستجو در پیام‌ها"><div id="messages" class="messages"></div><section id="postCommentsPanel" class="panel hidden"><div class="sectionTitle"><h3>دیدگاه‌های پست</h3><button id="closePostComments" class="secondary">بستن</button></div><div id="postCommentsList"></div><div id="postCommentComposer"><textarea id="newPostComment" rows="2" maxlength="4000" placeholder="دیدگاهت را بنویس"></textarea><button id="sendPostComment">ارسال دیدگاه</button></div></section><div id="composerHint" class="tag"></div><div class="chatComposer" id="composer"><span class="composerEmoji">☺</span><input id="messageText" placeholder="پیامت را بنویس"><button id="attachMedia" class="secondary composerAttach" type="button" aria-label="پیوست">＋</button><input id="channelFileInput" type="file" class="hidden" accept="image/*,video/mp4,video/webm,audio/*,.pdf,.zip,.txt,.doc,.docx,.pptx,.xlsx"><button id="sendMessage" aria-label="ارسال">➤</button></div></section>
 </section><div class="footer">CYRUS · این محیط برای آزمایش آنلاین سرویس‌هاست؛ جایگزین APK اندروید نیست.</div>
 <section id="channelInfoOverlay" class="channelInfoOverlay channelProfileScreen hidden" role="dialog" aria-modal="true" aria-labelledby="channelInfoTitle">
-<header class="channelProfileAppbar"><button id="closeChannelInfo" class="secondary" type="button" aria-label="بازگشت">‹</button><strong>اطلاعات کانال</strong><span></span></header>
+<header class="channelProfileAppbar"><button id="closeChannelInfo" class="secondary" type="button" aria-label="بازگشت">‹</button><strong>پروفایل کانال</strong><button id="channelProfileGear" class="channelProfileGear hidden" type="button" aria-label="مدیریت کانال" title="مدیریت">⚙</button></header>
 <div class="channelProfileScroll">
   <div class="channelProfileHero">
     <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس کانال"></div>
     <h2 id="channelInfoTitle">کانال</h2>
-    <div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div>
+    <div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div><div class="channelProfileUsername" id="channelInfoUsername">@username</div>
     <div class="channelProfileStats"><div><b id="channelInfoMemberCount">۰</b><small>عضو</small></div><div><b id="channelInfoPostCount">۰</b><small>پست</small></div><div><b id="channelInfoCreatedAt">—</b><small>تاریخ ایجاد</small></div></div>
   </div>
   <div class="channelProfileContent">
     <section class="channelProfileCard"><div class="channelProfileSectionTitle"><h3>توضیحات کانال</h3><span>ⓘ</span></div><p id="channelInfoDescription" class="channelProfileDescription">توضیحی برای این کانال ثبت نشده است.</p></section>
-    <section class="channelProfileCard">
-      <div class="channelProfileSectionTitle"><h3>لینک کانال</h3><span>↗</span></div>
+    <section class="channelProfileCard channelProfileLinkCard">
+      <div class="channelProfileSectionTitle"><h3>لینک دعوت</h3><span>↗</span></div>
       <p class="channelProfileHint">برای دعوت دیگران، لینک کانال را کپی و ارسال کن.</p>
       <div class="channelProfileLinkRow"><div id="channelInfoLinkValue" class="channelProfileLinkValue">در حال دریافت لینک...</div><button id="channelInfoCopyLinkBtn" class="secondary" type="button">کپی</button></div>
       <div class="channelProfileLinkActions"><button id="channelInfoShareBtn" class="secondary" type="button">اشتراک‌گذاری لینک</button><button id="channelInfoCreateInviteBtn" class="hidden" type="button">ساخت لینک دعوت</button></div>
       <small id="channelInfoLinkNote" class="channelProfileHint"></small>
     </section>
     <section class="channelProfileCard"><div class="channelProfileSectionTitle"><h3>اعضای کانال</h3><button id="channelInfoMembersToggle" class="secondary" type="button">مشاهده اعضا</button></div><div id="channelInfoMembers" class="channelProfileMembers hidden"><p class="tag">در حال بارگذاری...</p></div></section>
-    <section id="channelInfoManagement" class="channelProfileCard hidden">
-      <div class="channelProfileSectionTitle"><h3>مدیریت کانال</h3><span>⚙</span></div>
+    <section id="channelInfoManagement" class="channelProfileManagementMenu hidden">
+      <div class="channelProfileSectionTitle"><h3>مدیریت کانال</h3><button id="channelProfileGearClose" class="secondary" type="button">بستن</button></div>
       <div class="channelProfileManagementGrid">
         <button id="channelInfoEditBtn" class="secondary hidden" type="button"><b>ویرایش اطلاعات</b><small>عکس، نام و توضیحات</small></button>
         <button id="channelInfoMembersManageBtn" class="secondary hidden" type="button"><b>مدیریت اعضا</b><small>مشاهده و مدیریت اعضای کانال</small></button>
@@ -166,7 +170,8 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
         <h4>ویرایش مشخصات کانال</h4>
         <div class="channelProfilePhotoEdit"><div id="channelInfoEditAvatarPreview" class="channelProfileMiniAvatar">ک</div><div><b>تصویر کانال</b><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small></div><button id="channelInfoChoosePhoto" class="secondary" type="button">تغییر عکس</button><input id="channelInfoAvatarFile" class="hidden" type="file" accept="image/jpeg,image/png,image/webp"></div>
         <label for="channelInfoNameInput">نام کانال</label><input id="channelInfoNameInput" maxlength="80" placeholder="نام کانال">
-        <label for="channelInfoDescriptionInput">توضیحات کانال</label><textarea id="channelInfoDescriptionInput" rows="4" maxlength="500" placeholder="درباره این کانال بنویس..."></textarea>
+        <label for="channelInfoDescriptionInput">بیوگرافی کانال</label><textarea id="channelInfoDescriptionInput" rows="4" maxlength="500" placeholder="درباره این کانال بنویس..."></textarea>
+        <label for="channelInfoUsernameInput">نام کاربری کانال</label><div class="channelProfileUsernameEdit"><span>@</span><input id="channelInfoUsernameInput" maxlength="30" placeholder="cyrus_channel" dir="ltr"><button id="channelInfoSaveUsernameBtn" class="secondary" type="button">ثبت نام کاربری</button></div><small class="channelProfileHint">۴ تا ۳۰ نویسه انگلیسی، عدد یا زیرخط؛ نام کاربری باید با حرف شروع شود.</small>
         <label class="channelProfilePrivateLine"><span><b>کانال خصوصی</b><small>فقط با لینک دعوت می‌توان به کانال پیوست</small></span><input id="channelInfoPrivateInput" type="checkbox"></label>
         <div class="channelProfileFormActions"><button id="channelInfoSaveBtn" type="button">ذخیره تغییرات</button><button id="channelInfoCancelBtn" class="secondary" type="button">انصراف</button></div>
       </div>
@@ -464,20 +469,26 @@ async function openChannelInfo(){
  if(!currentChat||currentChannelMeta?.kind!=="channel")return;
  const m=currentChannelMeta;$("channelInfoTitle").textContent=m.title||"کانال بدون نام";$("channelInfoSubtitle").textContent=m.is_private?"خصوصی":"عمومی";
  $("channelInfoRole").textContent=canManageCurrentChannel?"سازنده":(channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"مدیر":"عضو";
+ $("channelInfoUsername").textContent=m.username?"@"+m.username:"نام کاربری ثبت نشده";
+ $("channelProfileGear").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
+ $("channelInfoUsernameInput").value=m.username||"";
  $("channelInfoDescription").textContent=m.description||"برای این کانال هنوز توضیحی نوشته نشده است.";
  $("channelInfoMemberCount").textContent=Number(currentChannelMemberCount).toLocaleString("fa-IR");
  const postCount=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",currentChat).is("deleted_at",null);
  $("channelInfoPostCount").textContent=Number(postCount.count||0).toLocaleString("fa-IR");$("channelInfoCreatedAt").textContent=m.created_at?new Date(m.created_at).toLocaleDateString("fa-IR"):"—";
  $("channelInfoManagement").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoEditBtn").classList.toggle("hidden",!channelPermissions.canEditInfo);$("channelInfoMembersManageBtn").classList.toggle("hidden",!(canManageCurrentChannel||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!channelPermissions.canManageInvites);
- $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");setChannelInfoEdit(false);
+ $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");$("channelInfoManagement").classList.add("hidden");setChannelInfoEdit(false);
  ["channelInfoMembersManagePanel","channelInfoInvitesPanel"].forEach(x=>$(x).classList.add("hidden"));
  await renderChannelAvatar(m.avatar_path,m.title);await refreshChannelProfileInvite();$("channelInfoOverlay").classList.remove("hidden");
 }
 $("channelHeadAvatar").onclick=openChannelInfo;$("chatTitle").onclick=openChannelInfo;$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
+$("channelProfileGear").onclick=()=>$("channelInfoManagement").classList.toggle("hidden");$("channelProfileGearClose").onclick=()=>$("channelInfoManagement").classList.add("hidden");
 $("channelInfoEditBtn").onclick=()=>toggleChannelProfilePanel("channelInfoEditPanel");$("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelInfoMembersManagePanel");$("channelInfoManageInvitesBtn").onclick=()=>toggleChannelProfilePanel("channelInfoInvitesPanel");
 $("channelInfoMembersToggle").onclick=async()=>{const box=$("channelInfoMembers"),on=box.classList.contains("hidden");box.classList.toggle("hidden",!on);$("channelInfoMembersToggle").textContent=on?"بستن فهرست":"مشاهده اعضا";if(on)await loadChannelInfoMembers();};
 $("channelInfoCancelBtn").onclick=()=>setChannelInfoEdit(false);$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
+$("channelInfoSaveUsernameBtn").onclick=async()=>{const value=$("channelInfoUsernameInput").value.trim();const {data,error}=await sb.rpc("cyrus_update_channel_username",{p_conversation_id:currentChat,p_username:value});if(error){note("تغییر نام کاربری ناموفق بود: "+error.message,true);return;}currentChannelMeta.username=data||value.toLowerCase().replace(/^@/,"");$("channelInfoUsername").textContent="@"+currentChannelMeta.username;note("نام کاربری کانال ثبت شد.");};
+$("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 $("channelInfoSaveBtn").onclick=async()=>{
  const title=$("channelInfoNameInput").value.trim(),description=$("channelInfoDescriptionInput").value.trim();if(!title){note("نام کانال نمی‌تواند خالی باشد.",true);return;}
  const {error}=await sb.rpc("cyrus_update_channel_profile",{p_conversation_id:currentChat,p_title:title,p_description:description,p_is_private:$("channelInfoPrivateInput").checked,p_avatar_path:null});
