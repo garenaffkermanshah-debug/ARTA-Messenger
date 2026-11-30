@@ -196,6 +196,42 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 .forwardRecipient{width:100%;display:flex;align-items:center;gap:10px;text-align:right;padding:12px;border:0;border-bottom:1px solid #34434e;border-radius:0;background:transparent;color:#eef3f7}
 .forwardRecipient span{flex:1;font-size:13px}
 .forwardRecipient small{color:#aab8c3;font-size:10px;direction:ltr}
+
+/* UX refinement */
+body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{display:none!important}
+#chatView.groupMode{margin:0!important;padding:0 10px 0!important;min-height:100dvh;display:flex;flex-direction:column;overflow:hidden}
+#chatView.groupMode .messages{flex:1;height:auto!important;min-height:0!important;overflow-y:auto}
+#chatView.groupMode .bubble{position:relative;cursor:pointer}
+#chatView.groupMode .bubble .messageActionMenu{display:none!important;position:absolute;z-index:100;top:calc(100% - 2px);right:8px;width:148px;max-width:calc(100vw - 42px);padding:5px;gap:0;flex-direction:column;background:#111b26;border:1px solid #405363;border-radius:13px;box-shadow:0 12px 30px #000b}
+#chatView.groupMode .bubble.menu-open .messageActionMenu{display:flex!important}
+#chatView.groupMode .bubble .messageActionMenu button{width:100%;text-align:right;justify-content:flex-start;padding:9px 11px;border-radius:0;border-bottom:1px solid #2c3b48;background:transparent;color:#edf3f7;font-size:12px}
+#chatView.groupMode .bubble .messageActionMenu button:last-child{border-bottom:0}
+.chatComposer{direction:rtl;gap:6px}
+.chatComposer #messageText{flex:1 1 0;width:0;min-width:0;margin:0;padding:11px 14px}
+.chatComposer #sendMessage{display:none;transform:scaleX(-1);flex:0 0 40px;align-items:center;justify-content:center;line-height:1}
+.chatComposer.has-text #sendMessage{display:flex}
+#chatView.groupMode .chatComposer{flex:0 0 auto;display:flex;align-items:center;gap:6px;padding:8px 0 calc(8px + env(safe-area-inset-bottom));margin:0;background:#202d38}
+#chatView.groupMode .chatComposer #messageText{flex:1 1 0;width:0;min-width:0;padding:12px 14px;margin:0}
+#chatView.groupMode .chatComposer .composerEmoji{flex:0 0 24px;text-align:center}
+#chatView.groupMode .chatComposer #sendMessage{width:40px;height:40px;flex:0 0 40px;border-radius:50%;padding:0;background:#2687c5;color:#fff}
+#chatView.groupMode .chatComposer.has-text #sendMessage{display:flex}
+#chats{padding:12px!important}
+#chatList .chatCard{padding:10px 11px;margin:7px 0;border-radius:14px;gap:10px;min-height:62px}
+#chatList .chatAvatar{width:42px;height:42px;flex-basis:42px;border-radius:13px;font-size:19px}
+#chatList .chatMeta b{font-size:13px;margin-bottom:4px}
+#chatList .chatMeta small{font-size:10px}
+#chatList .kindTag{font-size:9px;padding:3px 6px}
+.createFab{position:fixed;z-index:45;right:max(20px,calc((100vw - 940px)/2));bottom:calc(82px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:50%;padding:0;background:#168bd2;color:white;font-size:30px;box-shadow:0 8px 24px #007ac477;display:grid;place-items:center}
+.createActionsPanel{position:fixed;z-index:46;right:14px;bottom:calc(150px + env(safe-area-inset-bottom));width:min(310px,calc(100vw - 28px));padding:12px;background:#17232e;border:1px solid #3b5060;border-radius:19px;box-shadow:0 18px 50px #000c;display:grid;gap:8px}
+.createActionsPanel.hidden{display:none!important}
+.createActionsHead{display:flex;align-items:center;justify-content:space-between;padding:2px 3px 7px;color:#e8d2a6}
+.createActionsHead button{padding:5px 10px}
+.createActionCard{display:flex;align-items:center;gap:12px;text-align:right;width:100%;padding:10px 12px;border:1px solid #344755;border-radius:13px;background:#202f3b;color:#edf3f7}
+.createActionCard .createActionIcon{width:38px;height:38px;flex:0 0 38px;border-radius:12px;display:grid;place-items:center;background:#174d70;color:#fff;font-size:19px}
+.createActionCard span:last-child{display:grid;gap:4px}
+.createActionCard b{font-size:12px}
+.createActionCard small{font-size:10px;color:#9eafbb;font-weight:normal}
+@media(max-width:600px){#chats{padding:10px!important}#chatList .chatCard{padding:9px 10px;margin:6px 0}.createFab{right:18px}}
 </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
@@ -208,7 +244,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 <section id="app" class="hidden">
 <div id="notice"></div>
 <nav id="tabs"><button data-tab="chats" class="active">گفتگوها</button><button data-tab="people">یاران</button><button data-tab="search">جستجو</button><button data-tab="settings">تنظیمات</button></nav>
-<section id="chats" class="panel tab"><div class="sectionTitle"><h3>گفتگوها</h3><span class="tag">پیام‌های شخصی و گروهی</span></div><div id="communityTools" class="roomTools"><p>یک فضای گفتگو بساز یا گفتگوهای قبلی را باز کن.</p><div class="toolbar"><button id="newGroup">＋ ساخت گروه</button><button id="newChannel" class="secondary">▣ ساخت کانال</button><button id="joinChannel" class="secondary">ورود با کد کانال</button></div></div><div id="chatList"></div></section>
+<section id="chats" class="panel tab"><div class="sectionTitle"><h3>گفتگوها</h3><span class="tag">پیام‌های شخصی و گروهی</span></div><div id="communityTools" class="roomTools hidden" aria-hidden="true"></div><div id="chatList"></div><button id="openCreateMenu" class="createFab" type="button" aria-label="شروع گفتگوی جدید" title="شروع گفتگوی جدید">✎</button><section id="createActionsPanel" class="createActionsPanel hidden" aria-label="شروع گفتگو"><div class="createActionsHead"><b>شروع گفتگو</b><button id="closeCreateMenu" type="button" class="secondary" aria-label="بستن">×</button></div><button id="openContacts" class="createActionCard" type="button"><span class="createActionIcon">👤</span><span><b>مخاطبین</b><small>پیدا کردن و شروع گفتگوی شخصی</small></span></button><button id="newGroup" class="createActionCard" type="button"><span class="createActionIcon">👥</span><span><b>ساخت گروه</b><small>گفتگوی چندنفره جدید</small></span></button><button id="newChannel" class="createActionCard" type="button"><span class="createActionIcon">▣</span><span><b>ساخت کانال</b><small>انتشار پیام و محتوا</small></span></button><button id="joinChannel" class="createActionCard" type="button"><span class="createActionIcon">↗</span><span><b>ورود به کانال</b><small>با لینک یا کد دعوت</small></span></button></section><div id="chatList"></div></section>
 <section id="people" class="panel tab hidden"></section>
 <section id="search" class="panel tab hidden"><h3>جستجوی کاربران</h3><input id="searchBox" placeholder="نام یا نام کاربری را بنویس"><div id="searchResults"></div><hr style="border-color:var(--line);margin:18px 0"><h3>کشف کانال‌های عمومی</h3><input id="channelSearchBox" placeholder="نام یا توضیحات کانال"><div id="publicChannelResults"></div></section>
 <section id="settings" class="panel tab hidden"><h3>تنظیمات</h3><div class="item"><b>حساب متصل</b><small id="account"></small></div><h4>مدیریت برنامه</h4><div class="settingsActions"><button id="refresh" class="secondary">↻ تازه‌سازی اطلاعات</button><button id="logout" class="secondary">خروج از حساب</button></div><p class="tag">تازه‌سازی، فهرست گفتگوها و کاربران را دوباره بارگذاری می‌کند.</p><hr style="border-color:var(--line);margin:18px 0"><label>نام نمایشی</label><input id="displayName" maxlength="50"><label>نام کاربری</label><input id="username" maxlength="30"><label>درباره من</label><textarea id="bio" rows="3" maxlength="160"></textarea><button id="saveProfile">ذخیره تغییرات</button><p class="tag">تنظیمات قابل‌تغییر از سرور در این بخش آزمایش می‌شوند.</p></section>
@@ -374,7 +410,7 @@ async function openChat(id){
  $("roomMemberCount").textContent=(members.count||0).toLocaleString("fa-IR")+" عضو";$("roomRole").textContent=canManage?"مدیر فضا":kind==="channel"?"مشترک کانال":"عضو گروه";
  const isMember=!!mine.data;$("joinRoomBar").classList.toggle("hidden",isMember||kind==="direct");$("joinRoomNow").onclick=async()=>{let r;if(pendingRoomInvite?.room?.conversation_id===id){const src=pendingRoomInvite;r=src.type==="token"?await sb.rpc("cyrus_join_room_invite",{p_token:src.token}):await sb.rpc("cyrus_join_room_by_username",{p_username:src.username,p_is_private:src.is_private});}else{r=await sb.from("conversation_members").insert({conversation_id:id,user_id:user.id,role:"member"});}if(r.error&&r.error.code!=="23505"){note("عضویت ناموفق بود: "+r.error.message,true);return;}pendingRoomInvite=null;await refresh();await openChat(id);note("عضویت انجام شد.");};$("composer").classList.toggle("hidden",!canPost||!isMember);$("attachMedia").classList.toggle("hidden",kind!=="channel"||!canPost||!isMember);$("composerHint").textContent=canPost?"":"این کانال فقط برای انتشار مدیران است؛ امکان ارسال برای اعضا غیرفعال است.";
  $("messageText").placeholder=kind==="channel"?"انتشار اطلاع‌رسانی...":kind==="group"?"پیام برای اعضای گروه...":"پیامت را بنویس...";
- $("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
+ document.body.classList.add("chat-open");$("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
  if(mine.data){const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(error)throw error;await renderMessages(data||[],kind);if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
  if(chatChannel)await sb.removeChannel(chatChannel);
  const reloadRoom=async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(!r.error)await renderMessages(r.data||[],kind)};
@@ -393,7 +429,7 @@ async function renderMessages(rows,kind="group"){
  if(quoteIds.length){const qr=await sb.from("messages").select("id,body,sender_id,created_at").in("id",quoteIds).eq("conversation_id",currentChat);if(!qr.error)for(const q of qr.data||[])quotedPosts[q.id]=q;}
  if(kind==="channel")$("channelPostCount").textContent=rows.length.toLocaleString("fa-IR")+" پست";
  $("messages").innerHTML=rows.map(m=>{const mine=m.sender_id===user.id,author=escapeHtml(names[m.sender_id]||"عضو CYRUS"),time=new Date(m.created_at).toLocaleString("fa-IR",{dateStyle:"medium",timeStyle:"short"}),quoted=quotedPosts[m.reply_to_id],quoteHtml=quoted?'<button type="button" class="messageQuote" data-jump-message="'+quoted.id+'"><small>↪ پاسخ به '+escapeHtml(names[quoted.sender_id]||"عضو")+'</small><span>'+escapeHtml(quoted.body||"پیام رسانه‌ای")+'</span></button>':m.reply_to_id?'<div class="messageQuote unavailable"><small>پیام اصلی در دسترس نیست</small></div>':"";
- const actions='<div class="toolbar"><button class="secondary" data-action="reply">پاسخ</button><button class="secondary" data-action="copy">کپی</button>'+(mine?'<button class="secondary" data-action="edit">ویرایش</button><button class="secondary" data-action="delete">حذف</button>':'')+'</div>';
+ const actions='<div class="toolbar messageActionMenu"><button class="secondary" data-action="reply">پاسخ</button><button class="secondary" data-action="copy">کپی</button>'+(mine?'<button class="secondary" data-action="edit">ویرایش</button><button class="secondary" data-action="delete">حذف</button>':'')+'</div>';
  if(kind==="channel"){return '<article class="postCard" data-message="'+m.id+'" data-sender="'+m.sender_id+'" data-body="'+escapeHtml(m.body||"")+'" data-pinned="'+(m.pinned_at?"1":"0")+'" data-comments-enabled="'+(m.comments_enabled===false?"0":"1")+'"><div class="postViewIndicator" title="بازدید یکتا" aria-label="تعداد بازدید"><svg class="postEye" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg><b data-view-count>۰</b></div><button type="button" class="postForwardBtn" data-action="forward" aria-label="هدایت پست" title="هدایت پست">➦</button><div class="postHead"><div class="postAuthorAvatar">'+escapeHtml((names[m.sender_id]||"ک").slice(0,1))+'</div><div class="postAuthor"><b>'+author+'</b></div><span class="postDate">'+time+'</span></div>'+quoteHtml+'<div class="postBody">'+escapeHtml(m.body||"")+'</div><div class="postMedia"></div>'+(m.message_type==="poll"?'<div class="pollWidget"></div>':"")+(m.pinned_at?'<div class="tag">📌 پست سنجاق‌شده</div>':"")+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':"")+'<div class="postReactions" aria-label="واکنش‌های ثبت‌شده"></div><div class="postMenu" hidden><div class="postReactionPicker" aria-label="انتخاب واکنش">'+["👍","👎","❤️","🔥","💯"].map(emoji=>'<button type="button" class="postReaction" data-reaction="'+emoji+'" aria-label="واکنش '+emoji+'">'+emoji+' <span>۰</span></button>').join("")+'</div>'+(channelPermissions.canPublish?'<button type="button" data-action="reply">پاسخ با نقل‌قول</button>':"")+'<button type="button" data-action="comments">دیدگاه‌ها</button>'+(mine?'<button type="button" data-action="edit">ویرایش پست</button><button type="button" data-action="delete">حذف پست</button>':"")+(channelPermissions.canEditPosts?'<button type="button" data-action="pin">'+(m.pinned_at?"برداشتن سنجاق":"سنجاق کردن")+'</button><button type="button" data-action="commentsToggle">'+(m.comments_enabled===false?"بازکردن دیدگاه":"بستن دیدگاه")+'</button>':"")+(channelPermissions.canViewStats?'<button type="button" data-action="stats">آمار پست</button>':"")+'</div></article>'}
  return '<div class="bubble '+(mine?"mine":"")+(m.pinned_at?" pinnedMessage":"")+'" data-message="'+m.id+'" data-sender="'+m.sender_id+'" data-body="'+escapeHtml(m.body||"")+'">'+(kind==="group"?'<div class="senderName">'+author+'</div>':'')+quoteHtml+'<div class="postBody">'+escapeHtml(m.body)+'</div>'+(m.pinned_at?'<div class="tag">📌 پیام سنجاق‌شده</div>':'')+(m.edited_at?'<div class="tag">ویرایش‌شده</div>':'')+'<div class="tag">'+time+'</div>'+actions+'</div>';
  }).join("")||'<div class="emptyState">'+(kind==="channel"?"هنوز پستی در این کانال منتشر نشده است.":"هنوز پیامی در این گفتگو وجود ندارد.")+'</div>';
@@ -443,13 +479,13 @@ $("chatList").onclick=async e=>{const item=e.target.closest("[data-chat]");if(!i
 $("searchBox").oninput=()=>{const q=$("searchBox").value.trim().toLowerCase();renderSearch(allPeople.filter(p=>(p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)))};
 function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).join("")||'<p class="tag">نتیجه‌ای پیدا نشد.</p>'}
 $("searchResults").onclick=$("people").onclick;
-$("backChats").onclick=async()=>{if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");document.querySelector('nav button[data-tab="chats"]').classList.add("active");$("chats").classList.remove("hidden");await loadChats()};
+$("backChats").onclick=async()=>{if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}document.body.classList.remove("chat-open");$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");document.querySelector('nav button[data-tab="chats"]').classList.add("active");$("chats").classList.remove("hidden");await loadChats()};
 $("replyStatus").onclick=()=>{if(replyToId){replyToId=null;$("replyStatus").textContent="";note("نقل‌قول لغو شد.");}};
 $("sendMessage").onclick=async()=>{
  const body=$("messageText").value.trim();
  if(!body||!currentChat||!user)return;
  const btn=$("sendMessage");
- btn.disabled=true;btn.textContent="در حال ارسال...";
+ btn.disabled=true;
  try{
   const meta=await sb.from("conversations").select("kind").eq("id",currentChat).single();if(meta.error)throw meta.error;
   const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
@@ -467,7 +503,7 @@ $("sendMessage").onclick=async()=>{
   note(meta.data.kind==="channel"?"پست کانال منتشر شد.":"پیام ارسال شد.");
   await loadChats();
  }catch(e){note("ارسال پیام ناموفق بود: "+(e.message||"خطای نامشخص"),true);console.error("CYRUS send message error",e);}
- finally{btn.disabled=false;btn.textContent="ارسال";}
+ finally{btn.disabled=false;syncComposerSendButton();}
 };
 
 $("attachMedia").onclick=()=>$("channelFileInput").click();
@@ -489,8 +525,8 @@ $("messages").onclick=async e=>{
   return;
  }
  const action=e.target.closest("[data-action]");
- if(!action){const post=e.target.closest(".postCard");document.querySelectorAll("#messages .postCard.menu-open").forEach(x=>{if(x!==post)x.classList.remove("menu-open")});if(post){if(e.target.closest("button,input,a,video,audio"))return;post.classList.toggle("menu-open");}return;}
- const parentPost=action.closest(".postCard");if(parentPost)parentPost.classList.remove("menu-open");
+ if(!action){const post=e.target.closest(".postCard"),bubble=e.target.closest(".bubble");document.querySelectorAll("#messages .postCard.menu-open,#messages .bubble.menu-open").forEach(x=>{if(x!==post&&x!==bubble)x.classList.remove("menu-open")});const target=post||bubble;if(target){if(e.target.closest("button,input,a,video,audio"))return;target.classList.toggle("menu-open");}return;}
+ const parentPost=action.closest(".postCard"),parentBubble=action.closest(".bubble");if(parentPost)parentPost.classList.remove("menu-open");if(parentBubble)parentBubble.classList.remove("menu-open");
  const bubble=action.closest("[data-message]");if(!bubble)return;
  const id=bubble.dataset.message,kind=action.dataset.action;
  const text=bubble.dataset.body||"";
@@ -526,7 +562,7 @@ $("messages").onclick=async e=>{
  if(r.error){note(r.error.message,true);return}const meta=await sb.from("conversations").select("kind").eq("id",currentChat).single();await renderMessages(r.data||[],meta.data?.kind||"group");
 };
 $("replyStatus").onclick=()=>{replyToId=null;$("replyStatus").textContent=""};
-$("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
+function syncComposerSendButton(){const hasText=!!$("messageText").value.trim();$("composer").classList.toggle("has-text",hasText);$("sendMessage").setAttribute("aria-hidden",String(!hasText));$("sendMessage").tabIndex=hasText?0:-1;}\n$("messageText").addEventListener("input",syncComposerSendButton);$("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};syncComposerSendButton();
 $("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
 async function previewOrOpenRoom(room,source){const member=await sb.from("conversation_members").select("conversation_id").eq("conversation_id",room.conversation_id).eq("user_id",user.id).maybeSingle();history.replaceState(null,"",location.pathname);if(member.data){await openChat(room.conversation_id);note("از قبل عضو این گفتگو هستی.");return;}showInvitePreview(room,source);}
 async function processInviteParam(){const params=new URLSearchParams(location.search),token=params.get("invite"),channelId=params.get("channel"),publicName=params.get("public"),privateName=params.get("private");if(!user)return;if(privateName||publicName){const {data,error}=await sb.rpc("cyrus_preview_room_by_username",{p_username:privateName||publicName,p_is_private:!!privateName});if(error){note("نمایش دعوت ناموفق بود: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"username",username:privateName||publicName,is_private:!!privateName});return;}if(token){const {data,error}=await sb.rpc("cyrus_preview_room_invite",{p_token:token});if(error){note("لینک دعوت قابل استفاده نیست: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"token",token});return;}if(channelId){const member=await sb.from("conversation_members").select("conversation_id").eq("conversation_id",channelId).eq("user_id",user.id).maybeSingle();history.replaceState(null,"",location.pathname);if(member.data){await openChat(channelId);note("کانال گزارش‌شده باز شد.");}}}
@@ -547,9 +583,9 @@ async function cyrusCreateRoom(kind){
  try{await refresh();await openChat(roomId);note(kind==="group"?"گروه ساخته شد.":"کانال ساخته شد.");}
  catch(e){note("گفتگو ساخته شد، اما باز کردن آن خطا داد: "+(e.message||e),true);}
 }
-$("newGroup").onclick=()=>cyrusCreateRoom("group");
-$("newChannel").onclick=()=>cyrusCreateRoom("channel");
-$("joinChannel").onclick=async()=>{const code=prompt("لینک یا کد دعوت کانال را وارد کن:");if(!code||!code.trim())return;let token=code.trim();try{const u=new URL(token);token=u.searchParams.get("invite")||u.pathname.split("/").filter(Boolean).pop()||token}catch(_){token=token.split("/").filter(Boolean).pop()}let r=await sb.rpc("cyrus_use_channel_invite",{p_token:token});if(r.error)r=await sb.rpc("cyrus_join_channel",{p_invite_code:token});if(r.error){note("ورود به کانال ناموفق بود: "+r.error.message,true);return}await refresh();await openChat(r.data);note("با موفقیت به کانال پیوستی.")};
+$("openCreateMenu").onclick=()=>{$("createActionsPanel").classList.toggle("hidden");};$("closeCreateMenu").onclick=()=>$("createActionsPanel").classList.add("hidden");$("openContacts").onclick=()=>{$("createActionsPanel").classList.add("hidden");document.querySelector('nav button[data-tab="people"]').click();};\n$("newGroup").onclick=()=>{$("createActionsPanel").classList.add("hidden");cyrusCreateRoom("group")};
+$("newChannel").onclick=()=>{$("createActionsPanel").classList.add("hidden");cyrusCreateRoom("channel")};
+$("joinChannel").onclick=async()=>{$("createActionsPanel").classList.add("hidden");const code=prompt("لینک یا کد دعوت کانال را وارد کن:");if(!code||!code.trim())return;let token=code.trim();try{const u=new URL(token);token=u.searchParams.get("invite")||u.pathname.split("/").filter(Boolean).pop()||token}catch(_){token=token.split("/").filter(Boolean).pop()}let r=await sb.rpc("cyrus_use_channel_invite",{p_token:token});if(r.error)r=await sb.rpc("cyrus_join_channel",{p_invite_code:token});if(r.error){note("ورود به کانال ناموفق بود: "+r.error.message,true);return}await refresh();await openChat(r.data);note("با موفقیت به کانال پیوستی.")};
 $("addMember").onclick=async()=>{
  if(!currentChat){note("ابتدا یک گفتگو باز کن.",true);return}
  const title=prompt("نام کاربری دقیق فرد:");if(!title)return;
