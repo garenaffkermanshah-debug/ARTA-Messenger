@@ -26,7 +26,7 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav b
 <h2 id="authTitle">ورود با ایمیل</h2><p class="tag">برای آزمایش کاربران و گفتگوها، با حساب آزمایشی وارد شو.</p>
 <input id="email" type="email" placeholder="آدرس ایمیل" autocomplete="email">
 <div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="کد شش‌رقمی ایمیل"></div>
-<div class="row"><button id="authBtn">ارسال کد ورود</button><button id="editEmail" class="secondary hidden">ویرایش ایمیل</button></div>
+<div class="row"><button id="authBtn">ارسال کد ورود</button><button id="editEmail" class="secondary hidden">ویرایش ایمیل</button></div><p id="authNotice" role="status" aria-live="polite" class="tag"></p>
 </section>
 <section id="app" class="hidden">
 <div class="panel row"><div><b>حساب CYRUS</b><div id="account" class="tag"></div></div><button id="refresh" class="secondary">تازه‌سازی</button><button id="logout" class="secondary">خروج</button></div>
@@ -45,7 +45,7 @@ const SUPABASE_KEY="__SUPABASE_KEY__";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={};
 const $=id=>document.getElementById(id);
-function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":""}
+function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":"";$("authNotice").textContent=s||"";$("authNotice").className=bad?"error":""}
 function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
 function showApp(){ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("account").textContent=user.email||""; }
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -90,7 +90,30 @@ async function openChat(id){
 }
 function renderMessages(rows){$("messages").innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===user.id?"mine":"")+'">'+escapeHtml(m.body)+'<div class="tag">'+new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+'</div></div>').join("");$("messages").scrollTop=$("messages").scrollHeight}
 async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
-$("authBtn").onclick=async()=>{note("");try{if(!$("otpArea").classList.contains("hidden")){const {data,error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});if(error)throw error;user=data.user;await ensureProfile();showApp();await refresh()}else{const {error}=await sb.auth.signInWithOtp({email:$("email").value.trim(),options:{shouldCreateUser:true}});if(error)throw error;$("otpArea").classList.remove("hidden");$("editEmail").classList.remove("hidden");$("authTitle").textContent="کد ورود را وارد کن";$("authBtn").textContent="تأیید کد و ورود";note("کد ورود به ایمیل ارسال شد.")}}catch(e){note(e.message,true)}};
+function normalizeDigits(value){return value.replace(/[۰-۹٠-٩]/g,d=>{const p="۰۱۲۳۴۵۶۷۸۹".indexOf(d);return String(p>=0?p:"٠١٢٣٤٥٦٧٨٩".indexOf(d));});}
+$("authBtn").onclick=async()=>{
+ const btn=$("authBtn");btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
+ try{
+  const email=$("email").value.trim();
+  if(!$("otpArea").classList.contains("hidden")){
+   const token=normalizeDigits($("otp").value.trim()).replace(/\s/g,"");
+   if(!/^\d{6}$/.test(token))throw new Error("کد باید دقیقاً ۶ رقم باشد.");
+   const {data,error}=await sb.auth.verifyOtp({email,token,type:"email"});
+   if(error)throw error;
+   if(!data.user)throw new Error("کد تأیید شد اما حساب کاربری دریافت نشد. دوباره وارد شو.");
+   user=data.user;showApp();note("ورود انجام شد؛ در حال آماده‌سازی حساب...");
+   await ensureProfile();await refresh();
+  }else{
+   if(!email||!email.includes("@"))throw new Error("ایمیل معتبر وارد کن.");
+   const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
+   if(error)throw error;
+   $("otpArea").classList.remove("hidden");$("editEmail").classList.remove("hidden");
+   $("authTitle").textContent="کد ورود را وارد کن";btn.textContent="تأیید کد و ورود";
+   note("کد ورود به ایمیل ارسال شد.");
+  }
+ }catch(e){const msg=e?.message||e?.error_description||"ورود انجام نشد؛ دوباره تلاش کن.";note("خطای ورود: "+msg,true);console.error("CYRUS auth error",e);}
+ finally{btn.disabled=false;if(!$("otpArea").classList.contains("hidden"))btn.textContent="تأیید کد و ورود";else btn.textContent="ارسال کد ورود";}
+};
 $("editEmail").onclick=()=>{$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("otp").value=""};
 $("logout").onclick=async()=>{if(chatChannel)await sb.removeChannel(chatChannel);await sb.auth.signOut();user=null;showAuth()};
 $("refresh").onclick=refresh;
