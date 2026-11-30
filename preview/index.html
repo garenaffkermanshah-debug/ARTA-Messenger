@@ -256,19 +256,6 @@ const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let pendingRoomInvite=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null;
 const $=id=>document.getElementById(id);
-document.addEventListener("click",function(event){
- const target=event.target;
- const button=target&&target.closest?target.closest("#channelInfoSaveBtn"):null;
- if(!button)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- if(typeof saveChannelProfileNow==="function") saveChannelProfileNow();
- else {
-  const notice=document.getElementById("notice");
-  if(notice){notice.textContent="بخش ذخیره‌سازی بارگذاری نشده است؛ صفحه را تازه‌سازی کن.";notice.className="error";}
-  console.error("saveChannelProfileNow is not available");
- }
-},true);
 function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":"";$("authNotice").textContent=s||"";$("authNotice").className=bad?"error":""}
 function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
 function showApp(){ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("account").textContent=user.email||""; }
@@ -643,6 +630,12 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
 $("channelInfoCancelBtn").onclick=()=>{setChannelInfoEdit(false);$("channelInfoNameInput").value=currentChannelMeta?.title||"";$("channelInfoDescriptionInput").value=currentChannelMeta?.description||"";$("channelInfoUsernameInput").value=currentChannelMeta?.username||"";};$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
 $("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 async function saveChannelProfileNow(){
+ if(!currentChat){
+  note("کانال فعالی برای ذخیره انتخاب نشده است.",true);
+  return;
+ }
+ note("درخواست ذخیره‌سازی اجرا شد؛ در حال ارتباط با سرور...");
+
  const saveButton=$("channelInfoSaveBtn");
  if(saveButton.disabled)return;
  const id=currentChat;
@@ -685,6 +678,7 @@ async function saveChannelProfileNow(){
   saveButton.textContent=oldLabel;
  }
 }
+$("channelInfoSaveBtn").onclick=saveChannelProfileNow;
 $("channelInfoAvatarFile").onchange=async()=>{
  const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){note("فقط تصویر JPG، PNG یا WEBP مجاز است.",true);$("channelInfoAvatarFile").value="";return;}
