@@ -1062,7 +1062,7 @@ async function openChannelInfo(){
  $("channelInfoRole").textContent=currentChannelRole==="owner"?"سازنده":currentChannelRole==="admin"?"مدیر":"عضو";
  const canChangeRoomPhoto=isGroup?(currentChannelMeta?.created_by===user?.id||currentChannelRole==="owner"||currentChannelRole==="admin"):!!channelPermissions.canEditInfo;
  $("profileCameraButton").classList.toggle("hidden",!canChangeRoomPhoto);
- $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
+ $("channelProfileGear").classList.toggle("hidden",!(currentChannelMeta?.created_by===user?.id||["owner","admin","creator"].includes(String(currentChannelRole||"").toLowerCase())||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"));
  $("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canManageInvites));
  $("channelInfoManagement").querySelectorAll(".rubikaSettingRow").forEach(x=>x.classList.toggle("hidden",isGroup&&["rubikaChannelType","rubikaSignMessages"].includes(x.id)));
@@ -1087,10 +1087,10 @@ async function openChannelInfo(){
  
  $("channelInfoRole").textContent=currentChannelRole==="owner"?"سازنده":currentChannelRole==="admin"?"مدیر":"عضو";
  $("channelInfoUsername").textContent=m.username?"@"+m.username:"نام کاربری ثبت نشده";
- $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
+ $("channelProfileGear").classList.toggle("hidden",!(currentChannelMeta?.created_by===user?.id||["owner","admin","creator"].includes(String(currentChannelRole||"").toLowerCase())||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoUsernameInput").value=(!isGroup&&m.is_private)?"":(m.username||"");$("channelInfoUsernameInput").classList.toggle("hidden",!!m.is_private);$("channelInfoUsernameLabel").classList.toggle("hidden",!!m.is_private);$("rubikaChannelTypeValue").textContent=m.is_private?"خصوصی":"عمومی";setChannelToggle("rubikaSignMessages",!!m.sign_messages);setChannelToggle("rubikaReactionsEnabled",m.reactions_enabled!==false);$("rubikaMemberCount").textContent=Number(currentChannelMemberCount).toLocaleString("fa-IR");
  $("channelInfoDescription").textContent=m.description||"برای این کانال هنوز توضیحی نوشته نشده است.";
- $("channelManagementScreen").dataset.manager=(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"1":"0";
+ $("channelManagementScreen").dataset.manager=(currentChannelMeta?.created_by===user?.id||["owner","admin","creator"].includes(String(currentChannelRole||"").toLowerCase())||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"1":"0";
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageAdmins||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageInvites));
  $("channelInfoMembers").classList.add("hidden");setChannelInfoEdit(false);
  ["channelInfoMembersManagePanel","channelInfoInvitesPanel"].forEach(x=>$(x).classList.add("hidden"));
