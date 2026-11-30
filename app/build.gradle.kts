@@ -7,7 +7,7 @@ val supabaseUrl = providers.gradleProperty("SUPABASE_URL").orElse("").get()
 val supabaseKey = providers.gradleProperty("SUPABASE_ANON_KEY").orElse("").get()
 android {
     namespace = "com.cyrus.messenger"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "com.cyrus.messenger"
         minSdk = 26
