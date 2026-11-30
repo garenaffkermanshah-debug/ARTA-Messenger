@@ -259,14 +259,41 @@ $("addMember").onclick=async()=>{
  const m=await sb.from("conversation_members").insert({conversation_id:currentChat,user_id:p.data.id,role:"member"});
  if(m.error){note(m.error.message,true);return}note("عضو اضافه شد.");const c=await sb.from("conversations").select("kind").eq("id",currentChat).single();if(!c.error)await openChat(currentChat);
 };
+async function loadChannelMembers(){
+ const m=await sb.from("conversation_members").select("user_id,role,joined_at").eq("conversation_id",currentChat).order("joined_at");
+ if(m.error){note(m.error.message,true);return}
+ const ids=m.data.map(x=>x.user_id);
+ const p=ids.length?await sb.from("profiles").select("id,display_name,username").in("id",ids):{data:[]};
+ if(p.error){note(p.error.message,true);return}
+ const names=Object.fromEntries((p.data||[]).map(x=>[x.id,x.display_name||x.username||"کاربر"]));
+ $("channelSettingsCount").textContent=ids.length+" عضو";
+ $("channelMemberList").innerHTML=m.data.map(x=>{
+  const role=x.role==="owner"?"سازنده":x.role==="admin"?"مدیر":"عضو";
+  const controls=x.role==="owner"||x.user_id===user.id?"":(x.role==="admin"?'<button class="secondary" data-member-action="demote" data-member="'+x.user_id+'">لغو مدیریت</button>':'<button class="secondary" data-member-action="promote" data-member="'+x.user_id+'">مدیر کردن</button>')+'<button class="secondary" data-member-action="remove" data-member="'+x.user_id+'">حذف</button>';
+  return '<div class="memberRow"><span>'+escapeHtml(names[x.user_id]||"کاربر")+' · '+role+'</span>'+controls+'</div>';
+ }).join("")||'<p class="tag">عضوی وجود ندارد.</p>';
+}
 $("chatInfo").onclick=async()=>{
  if(!currentChat)return;
- const c=await sb.from("conversations").select("id,kind,title,created_by").eq("id",currentChat).single();
- const m=await sb.from("conversation_members").select("user_id,role").eq("conversation_id",currentChat);
- if(c.error||m.error){note((c.error||m.error).message,true);return}
- const ids=m.data.map(x=>x.user_id);
- const p=await sb.from("profiles").select("id,display_name,username").in("id",ids);
- alert("عنوان: "+(c.data.title||"گفتگوی شخصی")+"\nنوع: "+c.data.kind+"\nتعداد اعضا: "+ids.length+"\n"+(p.data||[]).map(x=>x.display_name||x.username).join("، "));
+ $("channelSettingsPanel").classList.toggle("hidden");
+ if(!$("channelSettingsPanel").classList.contains("hidden"))await loadChannelMembers();
+};
+$("closeChannelSettings").onclick=()=>$("channelSettingsPanel").classList.add("hidden");
+$("saveChannelSettings").onclick=async()=>{
+ const {error}=await sb.rpc("cyrus_update_channel_settings",{p_conversation_id:currentChat,p_title:$("channelSettingTitle").value.trim(),p_description:$("channelSettingDescription").value.trim(),p_is_private:$("channelSettingPrivate").checked});
+ if(error){note(error.message,true);return}
+ note("تنظیمات کانال ذخیره شد.");await openChat(currentChat);
+};
+$("copyChannelInvite").onclick=async()=>{
+ const code=$("copyChannelInvite").dataset.code;
+ if(!code){note("کد دعوت هنوز ساخته نشده است.",true);return}
+ try{await navigator.clipboard.writeText(code);note("کد دعوت کپی شد: "+code)}catch(_){prompt("کد دعوت کانال:",code)}
+};
+$("channelMemberList").onclick=async e=>{
+ const b=e.target.closest("[data-member-action]");if(!b)return;
+ const {error}=await sb.rpc("cyrus_manage_channel_member",{p_conversation_id:currentChat,p_user_id:b.dataset.member,p_action:b.dataset.memberAction});
+ if(error){note(error.message,true);return}
+ note("مدیریت اعضا به‌روزرسانی شد.");await loadChannelMembers();await openChat(currentChat);
 };
 $("messageSearch").oninput=()=>{
  const q=$("messageSearch").value.trim().toLowerCase();
