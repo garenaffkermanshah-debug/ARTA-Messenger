@@ -230,7 +230,7 @@ async function startChat(otherId){
  await openChat(created.data.id);
 }
 async function openChat(id){
- currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,created_at").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
+ currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
  const isOwner=meta.data.created_by===user.id;
