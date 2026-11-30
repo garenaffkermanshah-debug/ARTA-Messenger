@@ -13,6 +13,16 @@ button,input,textarea{font:inherit}button{cursor:pointer;border:0;border-radius:
 button.secondary{background:#242b35;color:var(--text)}button:disabled{opacity:.5;cursor:default}
 .wrap{max-width:980px;margin:auto;padding:20px}.brand{text-align:center;padding:16px 12px 8px;display:flex;align-items:center;justify-content:space-between;gap:12px}.brand h1{letter-spacing:5px;color:var(--gold);font-size:25px;margin:0}.brand p{display:none}.brandActions{display:none}.settingsActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.settingsActions button{width:100%}.sectionTitle{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px}.sectionTitle h3{margin:0}.chatCard{display:flex;align-items:center;gap:12px;padding:14px 12px;border:1px solid var(--line);border-radius:16px;margin:9px 0;background:linear-gradient(110deg,#1a202a,#121720);cursor:pointer}.chatCard:active{border-color:var(--gold)}.chatAvatar{width:46px;height:46px;flex:0 0 46px;border-radius:15px;display:grid;place-items:center;background:#332b20;color:var(--gold);font-size:21px}.chatAvatar img{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.chatMeta{min-width:0;flex:1}.chatMeta b{display:block;font-size:14px;margin-bottom:6px}.chatMeta small{display:block;color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kindTag{font-size:10px;color:var(--gold);border:1px solid #6f593455;padding:4px 7px;border-radius:20px}.chatHeader{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.chatHeader h3{flex:1;min-width:100px;margin:0}.chatTools{display:flex;gap:6px}.chatTools button{font-size:11px;padding:9px 10px}.chatComposer{display:flex;gap:8px;align-items:center}.joinRoomBar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;background:#202d38;border-top:1px solid #34414d;color:#d9e3eb;font-size:12px}.joinRoomBar.hidden{display:none!important}.joinRoomBar button{padding:10px 24px;border-radius:22px;background:#238b57;color:white;white-space:nowrap}.chatComposer input{margin:0;min-width:0}.chatComposer button{flex:0 0 auto}.roomHero{border:1px solid #6f593455;background:linear-gradient(130deg,#282216,#111720);border-radius:18px;padding:16px;margin:12px 0}.roomHero .roomMark{font-size:28px;color:var(--gold);margin-bottom:8px}.roomHero h2{margin:0 0 7px;font-size:19px}.roomHero p{margin:0;color:var(--muted);font-size:12px;line-height:1.9}.roomStats{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;color:var(--gold);font-size:12px}.postCard{background:#171d27;border:1px solid var(--line);border-radius:15px;padding:13px;margin:10px 0;max-width:100%}.postHead{display:flex;justify-content:space-between;gap:8px;color:var(--muted);font-size:11px;margin-bottom:9px}.postBody{white-space:pre-wrap;line-height:1.9;overflow-wrap:anywhere}.postFoot{border-top:1px solid var(--line);margin-top:10px;padding-top:8px;color:var(--muted);font-size:10px}.bubble .senderName{color:var(--gold);font-size:11px;margin-bottom:5px}.emptyState{text-align:center;padding:30px 12px;color:var(--muted)}.emptyState .bigIcon{font-size:32px;margin-bottom:10px}.roomTools{padding:12px;border-radius:15px;background:#0d1118;border:1px solid var(--line);margin-bottom:14px}.roomTools p{margin:0 0 10px;color:var(--muted);font-size:12px}
 .panel{background:rgba(20,24,32,.94);border:1px solid var(--line);border-radius:20px;padding:18px;margin:12px 0;box-shadow:0 16px 50px #0007}
+#auth{width:min(100%,460px);margin:clamp(38px,12vh,110px) auto 20px;padding:clamp(20px,5vw,30px);border-color:#6f593455;background:linear-gradient(155deg,rgba(31,35,43,.98),rgba(14,18,25,.98));box-shadow:0 22px 65px #0009}
+#auth h2{margin:0 0 8px;text-align:center;color:#e8d2a7;font-size:23px}
+#auth .tag{text-align:center;line-height:1.9}
+#auth input{min-height:50px;text-align:left;direction:ltr}
+#auth input:disabled{opacity:.72;background:#171d25;color:#aab3bf}
+#auth .row{margin-top:8px;flex-wrap:wrap}
+#auth .row button{min-height:48px}
+#auth .row button:disabled{opacity:.65;cursor:wait}
+#authNotice{overflow-wrap:anywhere}
+#authNotice.error{color:#ff8585}
 input,textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:#0d1118;color:var(--text);padding:14px;outline:none;margin:7px 0}
 input:focus,textarea:focus{border-color:var(--gold)}.row{display:flex;gap:8px;align-items:center}.row>*{flex:1}.hidden{display:none!important}
 nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:0 auto;padding:9px max(12px,env(safe-area-inset-right)) calc(9px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));width:min(100%,980px);background:rgba(9,11,16,.97);border-top:1px solid var(--line);backdrop-filter:blur(14px)}nav button{background:transparent;color:var(--muted);border:0;border-radius:12px;padding:10px 4px;font-size:12px}nav button.active{background:#3a3021;color:var(--gold)}
@@ -448,7 +458,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let pendingRoomInvite=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
+let pendingRoomInvite=null,pendingAuthEmail="";let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
 document.addEventListener("click",function(event){
@@ -462,8 +472,12 @@ document.addEventListener("click",function(event){
   note("باز کردن پروفایل کانال ناموفق بود: "+(error?.message||"خطای نامشخص"),true);
  });
 },true);
-function note(s,bad=false){const n=$("notice"),a=$("authNotice");if(n){n.textContent=s||"";n.className=bad?"error":"";}if(a){a.textContent=s||"";a.className=bad?"error":"";}}
-function showAuth(){ $("auth")?.classList.remove("hidden");$("app")?.classList.add("hidden"); }
+function note(s,bad=false){const n=$("notice"),a=$("authNotice");if(n){n.textContent=s||"";n.classList.toggle("error",!!bad);}if(a){a.textContent=s||"";a.classList.toggle("error",!!bad);}}
+function resetAuthForm(){
+ $("email").disabled=false;$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");
+ $("otp").value="";$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("authBtn").disabled=false;pendingAuthEmail="";
+}
+function showAuth(){resetAuthForm();$("auth")?.classList.remove("hidden");$("app")?.classList.add("hidden");}
 function showApp(){ $("auth")?.classList.add("hidden");$("app")?.classList.remove("hidden");const account=$("account");if(account)account.textContent=user?.email||"";settingsEmailRefresh();loadLocalSettings(); }
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,22)||"cyrus")+"_"+id.replaceAll("-","").slice(0,6)}
@@ -640,39 +654,41 @@ $("messages").addEventListener("pointercancel",()=>{messageSwipeStart=null;});
 async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();await updateMyPresence();startPresenceHeartbeat();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
 function normalizeDigits(value){return value.replace(/[۰-۹٠-٩]/g,d=>{const p="۰۱۲۳۴۵۶۷۸۹".indexOf(d);return String(p>=0?p:"٠١٢٣٤٥٦٧٨٩".indexOf(d));});}
 $("authBtn").onclick=async()=>{
- const btn=$("authBtn");btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
+ const btn=$("authBtn");if(btn.disabled)return;btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
  try{
-  const email=$("email").value.trim();
-  // If a previous tap already completed OTP verification, reuse the live session.
+  const email=$("email").value.trim().toLowerCase();
   const existing=await sb.auth.getSession();
   if(existing.data?.session?.user){
    user=existing.data.session.user;showApp();note("حساب از قبل تأیید شده؛ در حال بارگذاری...");
    await ensureProfile();await refresh();await processInviteParam();return;
   }
   if(!$("otpArea").classList.contains("hidden")){
+   if(!pendingAuthEmail||email!==pendingAuthEmail)throw new Error("ایمیل تغییر کرده است؛ گزینه ویرایش ایمیل را بزن و دوباره کد بگیر.");
    const token=normalizeDigits($("otp").value.trim()).replace(/\s/g,"");
    if(!/^\d{6}$/.test(token))throw new Error("کد باید دقیقاً ۶ رقم باشد.");
-   const {data,error}=await sb.auth.verifyOtp({email,token,type:"email"});
+   const {data,error}=await sb.auth.verifyOtp({email:pendingAuthEmail,token,type:"email"});
    if(error)throw error;
    if(!data.user)throw new Error("کد تأیید شد اما حساب کاربری دریافت نشد. دوباره وارد شو.");
-   user=data.user;
-   // Confirm the session is persisted before changing screens.
    const sessionCheck=await sb.auth.getSession();
-   if(!sessionCheck.data?.session)throw new Error("کد پذیرفته شد اما نشست ورود ذخیره نشد. صفحه را تازه‌سازی کن و دوباره وارد شو.");
+   if(!sessionCheck.data?.session?.user)throw new Error("کد پذیرفته شد اما نشست ورود ذخیره نشد. صفحه را تازه‌سازی کن و دوباره وارد شو.");
    user=sessionCheck.data.session.user;showApp();note("ورود موفق بود؛ حساب در حال بارگذاری است...");
    await ensureProfile();await refresh();await processInviteParam();
   }else{
-   if(!email||!email.includes("@"))throw new Error("ایمیل معتبر وارد کن.");
+   if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("آدرس ایمیل معتبر وارد کن.");
    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
    if(error)throw error;
+   pendingAuthEmail=email;$("email").value=email;$("email").disabled=true;
    $("otpArea").classList.remove("hidden");$("editEmail").classList.remove("hidden");
-   $("authTitle").textContent="کد ورود را وارد کن";btn.textContent="تأیید کد و ورود";
-   note("کد ورود به ایمیل ارسال شد.");
+   $("authTitle").textContent="کد ورود را وارد کن";$("otp").focus();
+   note("کد شش‌رقمی به ایمیل "+email+" ارسال شد.");
   }
  }catch(e){const msg=e?.message||e?.error_description||"ورود انجام نشد؛ دوباره تلاش کن.";note("خطای ورود: "+msg,true);console.error("CYRUS auth error",e);}
  finally{btn.disabled=false;if(!$("otpArea").classList.contains("hidden"))btn.textContent="تأیید کد و ورود";else btn.textContent="ارسال کد ورود";}
 };
-$("editEmail").onclick=()=>{$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("otp").value=""};
+$("editEmail").onclick=()=>{pendingAuthEmail="";$("email").disabled=false;$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("otp").value="";$("email").focus();};
+$("otp").addEventListener("input",()=>{$("otp").value=normalizeDigits($("otp").value).replace(/\D/g,"").slice(0,6);});
+$("otp").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("authBtn").disabled)$("authBtn").click();});
+$("email").addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("authBtn").disabled)$("authBtn").click();});
 $("logout").onclick=async()=>{if(chatChannel)await sb.removeChannel(chatChannel);await sb.auth.signOut();user=null;showAuth()};
 $("refresh").onclick=refresh;
 $("tabs").onclick=e=>{const b=e.target.closest("button[data-tab]");if(!b)return;document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tab").forEach(x=>x.classList.add("hidden"));$("chatView").classList.add("hidden");$(b.dataset.tab).classList.remove("hidden");document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("active",x===b));note("");if(b.dataset.tab==="people")loadPeople().catch(err=>note(err.message,true))};
