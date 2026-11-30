@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>CYRUS | محیط آزمایش آنلاین</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -137,6 +137,6 @@ $("backChats").onclick=async()=>{if(chatChannel){await sb.removeChannel(chatChan
 $("sendMessage").onclick=async()=>{const body=$("messageText").value.trim();if(!body||!currentChat)return;const {error}=await sb.from("messages").insert({conversation_id:currentChat,sender_id:user.id,body,message_type:"text"});if(error){note(error.message,true);return}$("messageText").value=""};
 $("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
 $("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
-async function init(){const {data}=await sb.auth.getSession();if(data.session){user=data.session.user;try{await ensureProfile();showApp();await refresh()}catch(e){note(e.message,true)}}}
+async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
 init();
 </script></body></html>
