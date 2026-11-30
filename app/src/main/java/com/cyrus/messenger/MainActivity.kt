@@ -45,14 +45,13 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AuthStage { PHONE, OTP }
+private enum class AuthStage { EMAIL, OTP }
 
 @Composable
 private fun CyrusApp() {
-    var phone by remember { mutableStateOf("") }
-    var countryCode by remember { mutableStateOf("+98") }
+    var email by remember { mutableStateOf("") }
     var otp by remember { mutableStateOf("") }
-    var stage by remember { mutableStateOf(AuthStage.PHONE) }
+    var stage by remember { mutableStateOf(AuthStage.EMAIL) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var signedIn by remember { mutableStateOf(false) }
@@ -70,18 +69,15 @@ private fun CyrusApp() {
                     .padding(horizontal = 24.dp)
             ) {
                 if (signedIn) {
-                    SignedInScreen(
-                        phone = countryCode + phone,
-                        onSignOut = {
-                            scope.launch {
-                                runCatching { SupabaseProvider.client.auth.signOut() }
-                                signedIn = false
-                                stage = AuthStage.PHONE
-                                otp = ""
-                                message = null
-                            }
+                    SignedInScreen(email = email, onSignOut = {
+                        scope.launch {
+                            runCatching { SupabaseProvider.client.auth.signOut() }
+                            signedIn = false
+                            stage = AuthStage.EMAIL
+                            otp = ""
+                            message = null
                         }
-                    )
+                    })
                 } else {
                     Column(
                         Modifier.fillMaxWidth().align(Alignment.Center),
@@ -90,50 +86,35 @@ private fun CyrusApp() {
                         BrandMark()
                         Spacer(Modifier.height(28.dp))
                         Text(
-                            if (stage == AuthStage.PHONE) "به CYRUS خوش آمدی" else "تأیید شماره همراه",
+                            if (stage == AuthStage.EMAIL) "به CYRUS خوش آمدی" else "تأیید ایمیل",
                             color = TextMain, fontSize = 25.sp, fontWeight = FontWeight.Bold
                         )
                         Spacer(Modifier.height(9.dp))
                         Text(
-                            if (stage == AuthStage.PHONE) "برای شروع، شماره تلفنت را وارد کن"
-                            else "کد شش‌رقمی ارسال‌شده را وارد کن",
-                            color = TextMuted, fontSize = 14.sp
+                            if (stage == AuthStage.EMAIL) "ایمیل خود را وارد کن تا کد ورود برایت ارسال شود"
+                            else "کد شش‌رقمی ارسال‌شده به ایمیلت را وارد کن",
+                            color = TextMuted, fontSize = 14.sp, textAlign = TextAlign.Center
                         )
                         Spacer(Modifier.height(34.dp))
 
-                        if (stage == AuthStage.PHONE) {
-                            Text("شماره تلفن", color = TextMain, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
+                        if (stage == AuthStage.EMAIL) {
+                            Text("آدرس ایمیل", color = TextMain, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
                             Spacer(Modifier.height(10.dp))
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
-                                    .background(Panel).border(1.dp, Color(0xFF303744), RoundedCornerShape(17.dp))
-                                    .padding(horizontal = 15.dp, vertical = 17.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-                                    BasicTextField(
-                                        value = countryCode,
-                                        onValueChange = { countryCode = it.filter { c -> c.isDigit() || c == '+' }.take(4) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                        textStyle = TextStyle(color = Gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
-                                        modifier = Modifier.width(48.dp)
-                                    )
-                                    Box(Modifier.width(1.dp).height(25.dp).background(Color(0xFF3A414D)))
-                                    Spacer(Modifier.width(14.dp))
-                                    BasicTextField(
-                                        value = phone,
-                                        onValueChange = { phone = it.filter(Char::isDigit).take(13) },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
-                                        textStyle = TextStyle(color = TextMain, fontSize = 17.sp),
-                                        modifier = Modifier.weight(1f),
-                                        decorationBox = { inner ->
-                                            if (phone.isEmpty()) Text("912 000 0000", color = Color(0xFF68717E), fontSize = 16.sp)
-                                            inner()
-                                        }
-                                    )
-                                }
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                                BasicTextField(
+                                    value = email,
+                                    onValueChange = { email = it.trim().take(254) },
+                                    singleLine = true,
+                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                                    textStyle = TextStyle(color = TextMain, fontSize = 16.sp),
+                                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(17.dp))
+                                        .background(Panel).border(1.dp, Color(0xFF303744), RoundedCornerShape(17.dp))
+                                        .padding(horizontal = 16.dp, vertical = 18.dp),
+                                    decorationBox = { inner ->
+                                        if (email.isEmpty()) Text("name@example.com", color = Color(0xFF68717E), fontSize = 15.sp)
+                                        inner()
+                                    }
+                                )
                             }
                         } else {
                             Text("کد تأیید", color = TextMain, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
@@ -161,12 +142,10 @@ private fun CyrusApp() {
                             }
                             Spacer(Modifier.height(12.dp))
                             TextButton(onClick = {
-                                stage = AuthStage.PHONE
+                                stage = AuthStage.EMAIL
                                 otp = ""
                                 message = null
-                            }) {
-                                Text("ویرایش شماره  " + countryCode + phone, color = Gold, fontSize = 13.sp)
-                            }
+                            }) { Text("ویرایش ایمیل  $email", color = Gold, fontSize = 13.sp) }
                         }
 
                         message?.let {
@@ -185,22 +164,21 @@ private fun CyrusApp() {
                                 scope.launch {
                                     busy = true
                                     try {
-                                        val fullPhone = countryCode + phone
-                                        if (stage == AuthStage.PHONE) {
-                                            if (!countryCode.startsWith("+") || phone.length !in 8..13) {
-                                                message = "شماره تلفن را با کد کشور درست وارد کن."
+                                        if (stage == AuthStage.EMAIL) {
+                                            if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                                                message = "آدرس ایمیل معتبر وارد کن."
                                             } else {
-                                                SupabaseProvider.client.auth.signInWith(OTP) { phone = fullPhone }
+                                                SupabaseProvider.client.auth.signInWith(OTP) { this.email = email }
                                                 stage = AuthStage.OTP
-                                                message = "کد تأیید ارسال شد. پیامک را بررسی کن."
+                                                message = "کد ورود به ایمیلت ارسال شد. پوشه Spam را هم بررسی کن."
                                             }
                                         } else {
                                             if (otp.length != 6) {
                                                 message = "کد باید دقیقاً ۶ رقم باشد."
                                             } else {
-                                                SupabaseProvider.client.auth.verifyPhoneOtp(
-                                                    type = OtpType.Phone.SMS,
-                                                    phone = fullPhone,
+                                                SupabaseProvider.client.auth.verifyEmailOtp(
+                                                    type = OtpType.Email.EMAIL,
+                                                    email = email,
                                                     token = otp
                                                 )
                                                 signedIn = true
@@ -213,7 +191,7 @@ private fun CyrusApp() {
                                     }
                                 }
                             },
-                            enabled = !busy && (if (stage == AuthStage.PHONE) phone.length >= 8 else otp.length == 6),
+                            enabled = !busy && (if (stage == AuthStage.EMAIL) email.isNotBlank() else otp.length == 6),
                             modifier = Modifier.fillMaxWidth().height(56.dp),
                             shape = RoundedCornerShape(17.dp),
                             colors = ButtonDefaults.buttonColors(
@@ -224,7 +202,7 @@ private fun CyrusApp() {
                         ) {
                             if (busy) CircularProgressIndicator(Modifier.size(22.dp), color = Ink, strokeWidth = 2.dp)
                             else Text(
-                                if (stage == AuthStage.PHONE) "دریافت کد ورود" else "تأیید و ورود",
+                                if (stage == AuthStage.EMAIL) "ارسال کد به ایمیل" else "تأیید کد و ورود",
                                 fontSize = 16.sp, fontWeight = FontWeight.Bold
                             )
                         }
@@ -236,8 +214,8 @@ private fun CyrusApp() {
                                     busy = true
                                     message = null
                                     try {
-                                        SupabaseProvider.client.auth.signInWith(OTP) { phone = countryCode + phone }
-                                        message = "کد تازه ارسال شد."
+                                        SupabaseProvider.client.auth.signInWith(OTP) { this.email = email }
+                                        message = "درخواست ارسال کد تازه ثبت شد. ایمیلت را بررسی کن."
                                     } catch (e: Exception) {
                                         message = e.message?.take(180) ?: "ارسال دوباره کد ناموفق بود."
                                     } finally {
@@ -272,24 +250,19 @@ private fun BrandMark() {
             .background(Brush.linearGradient(listOf(Color(0xFFE1C58F), Color(0xFF8D6C3D))))
             .border(1.dp, Color(0xFFE9D4AB), CircleShape),
         contentAlignment = Alignment.Center
-    ) {
-        Text("C", color = Ink, fontSize = 43.sp, fontWeight = FontWeight.Black)
-    }
+    ) { Text("C", color = Ink, fontSize = 43.sp, fontWeight = FontWeight.Black) }
     Spacer(Modifier.height(13.dp))
     Text("CYRUS", color = Gold, fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 5.sp)
 }
 
 @Composable
-private fun SignedInScreen(phone: String, onSignOut: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(top = 90.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
+private fun SignedInScreen(email: String, onSignOut: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(top = 90.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         BrandMark()
         Spacer(Modifier.height(30.dp))
         Text("ورود با موفقیت انجام شد", color = TextMain, fontSize = 22.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(10.dp))
-        Text(phone, color = TextMuted, fontSize = 14.sp)
+        Text(email, color = TextMuted, fontSize = 14.sp)
         Spacer(Modifier.height(18.dp))
         Text(
             "حساب کاربری CYRUS ایجاد شد. مرحله بعد، ساخت صفحه گفتگوها و امکانات پیام‌رسان است.",
