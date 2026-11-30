@@ -283,7 +283,7 @@ async function loadChannelMembers(){
  $("channelSettingsCount").textContent=ids.length+" عضو";
  $("channelMemberList").innerHTML=m.data.map(x=>{
   const role=x.role==="owner"?"سازنده":x.role==="admin"?"مدیر":"عضو";
-  const controls=x.role==="owner"||x.user_id===user.id?"":(canManageCurrentChannel?(x.role==="admin"?'<button class="secondary" data-member-action="demote" data-member="'+x.user_id+'">لغو مدیریت</button>':'<button class="secondary" data-member-action="promote" data-member="'+x.user_id+'">مدیر کردن</button>'):"")+(channelPermissions.canManageMembers&&x.role==="member"?'<button class="secondary" data-member-action="remove" data-member="'+x.user_id+'">حذف</button>':"");
+  const controls=x.role==="owner"||x.user_id===user.id?"":(canManageCurrentChannel?(x.role==="admin"?'<button class="secondary" data-member-action="permissions" data-member="'+x.user_id+'">دسترسی‌ها</button><button class="secondary" data-member-action="demote" data-member="'+x.user_id+'">لغو مدیریت</button>':'<button class="secondary" data-member-action="promote" data-member="'+x.user_id+'">مدیر کردن</button>'):"")+(channelPermissions.canManageMembers&&x.role==="member"?'<button class="secondary" data-member-action="remove" data-member="'+x.user_id+'">حذف</button>':"");
   return '<div class="memberRow"><span>'+escapeHtml(names[x.user_id]||"کاربر")+' · '+role+'</span>'+controls+'</div>';
  }).join("")||'<p class="tag">عضوی وجود ندارد.</p>';
 }
@@ -305,6 +305,12 @@ $("copyChannelInvite").onclick=async()=>{
 };
 $("channelMemberList").onclick=async e=>{
  const b=e.target.closest("[data-member-action]");if(!b)return;
+ if(b.dataset.memberAction==="permissions"){
+  const old=await sb.from("channel_admin_permissions").select("*").eq("conversation_id",currentChat).eq("user_id",b.dataset.member).maybeSingle();if(old.error){note(old.error.message,true);return}
+  const current=old.data||{};const ask=(field,label)=>confirm("دسترسی «"+label+"» برای این مدیر فعال باشد؟");
+  const values={p_can_publish:ask("can_publish","انتشار پست"),p_can_edit_posts:ask("can_edit_posts","ویرایش و سنجاق پست"),p_can_delete_posts:ask("can_delete_posts","حذف پست"),p_can_manage_members:ask("can_manage_members","مدیریت اعضا"),p_can_manage_invites:ask("can_manage_invites","مدیریت لینک دعوت"),p_can_edit_info:ask("can_edit_info","ویرایش اطلاعات کانال"),p_can_manage_admins:ask("can_manage_admins","مدیریت مدیران"),p_can_view_stats:ask("can_view_stats","مشاهده آمار")};
+  const {error}=await sb.rpc("cyrus_update_channel_admin_permissions",{p_conversation_id:currentChat,p_user_id:b.dataset.member,...values});if(error){note(error.message,true);return}note("دسترسی‌های مدیر ذخیره شد.");await loadChannelMembers();return;
+ }
  const {error}=await sb.rpc("cyrus_manage_channel_member",{p_conversation_id:currentChat,p_user_id:b.dataset.member,p_action:b.dataset.memberAction});
  if(error){note(error.message,true);return}
  note("مدیریت اعضا به‌روزرسانی شد.");await loadChannelMembers();await openChat(currentChat);
