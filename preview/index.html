@@ -398,10 +398,14 @@ async function loadChats(){
   const kind=x.kind==="group"?"گروه":x.kind==="channel"?"کانال":"شخصی",icon=x.kind==="group"?"👥":x.kind==="channel"?"▣":"●";
   const sub=x.kind==="group"?"گفت‌وگوی اعضا":x.kind==="channel"?"انتشار پست · فقط مدیران می‌نویسند":"گفتگوی دونفره";
   let avatarUrl="";
-  if(x.kind==="channel"&&x.avatar_path){
-   const signed=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(x.avatar_path,3600);
-   if(!signed.error)avatarUrl=signed.data?.signedUrl||"";
-   else console.warn("Chat list channel avatar:",signed.error.message);
+  if(x.avatar_path&&(x.kind==="channel"||x.kind==="group")){
+   if(x.kind==="group"){
+    avatarUrl=sb.storage.from("cyrus-group-avatars").getPublicUrl(x.avatar_path).data?.publicUrl||"";
+   }else{
+    const signed=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(x.avatar_path,3600);
+    if(!signed.error)avatarUrl=signed.data?.signedUrl||"";
+    else console.warn("Chat list channel avatar:",signed.error.message);
+   }
   }
   const avatarHtml=avatarUrl?'<img src="'+escapeHtml(avatarUrl)+'" alt="" loading="lazy">':icon;
   return '<div class="chatCard" data-chat="'+x.id+'"><div class="chatAvatar">'+avatarHtml+'</div><div class="chatMeta"><b>'+escapeHtml(x.title||(x.kind==="direct"?"گفتگوی شخصی":kind))+'</b><small>'+escapeHtml(last.data?.body||sub)+' · '+(members.count||0)+' عضو</small></div><span class="kindTag">'+kind+'</span></div>';
@@ -437,7 +441,7 @@ async function openChat(id){
  channelPermissions={canPublish:isOwner||!!adminPerm.can_publish,canEditPosts:isOwner||!!adminPerm.can_edit_posts,canDeletePosts:isOwner||!!adminPerm.can_delete_posts,canManageMembers:isOwner||!!adminPerm.can_manage_members,canManageInvites:isOwner||!!adminPerm.can_manage_invites,canEditInfo:isOwner||!!adminPerm.can_edit_info,canViewStats:isOwner||!!adminPerm.can_view_stats};
  const canManage=isOwner||["owner","admin"].includes(mine.data?.role),canPost=kind!=="channel"||channelPermissions.canPublish;
  canManageCurrentChannel=isOwner;canManageChannelComments=kind==="channel"&&(isOwner||mine.data?.role==="admin");$("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":"گفتگوی شخصی");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
- $("chatView").classList.toggle("channelMode",kind==="channel");$("chatView").classList.toggle("groupMode",kind==="group");$("channelSettingsPanel").classList.add("hidden");$("channelSettingTitle").value=meta.data.title||"";$("channelSettingDescription").value=meta.data.description||"";$("channelSettingPrivate").checked=!!meta.data.is_private;$("copyChannelInvite").dataset.code=meta.data.invite_code||"";$("channelSettingTitle").disabled=!channelPermissions.canEditInfo;$("channelSettingDescription").disabled=!channelPermissions.canEditInfo;$("channelSettingPrivate").disabled=!channelPermissions.canEditInfo;$("saveChannelSettings").classList.toggle("hidden",!channelPermissions.canEditInfo);$("copyChannelInvite").classList.toggle("hidden",!canManageCurrentChannel);$("createInviteLink").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteExpiryHours").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteMaxUses").classList.toggle("hidden",!channelPermissions.canManageInvites);$("createPoll").classList.toggle("hidden",kind!=="channel"||!channelPermissions.canPublish);$("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("channelHeadAvatar").textContent=(meta.data.title||"گ").trim().slice(0,1);$("channelHeadAvatar").classList.toggle("channelInfoTap",kind!=="direct");$("chatTitle").classList.toggle("channelInfoTap",kind!=="direct");if(kind==="channel")await renderChannelAvatar(meta.data.avatar_path,meta.data.title);$("channelMemberCount").textContent=(members.count||0).toLocaleString("fa-IR")+(meta.data.is_private?" عضو · خصوصی":" مشترک");$("chatInfo").textContent="ⓘ";$("chatInfo").setAttribute("aria-label",kind==="group"?"اطلاعات و پروفایل گروه":kind==="channel"?"اطلاعات و پروفایل کانال":"گزینه‌های گفتگو");$("backChats").textContent="➜";$("channelQuickMenu").classList.add("hidden");
+ $("chatView").classList.toggle("channelMode",kind==="channel");$("chatView").classList.toggle("groupMode",kind==="group");$("channelSettingsPanel").classList.add("hidden");$("channelSettingTitle").value=meta.data.title||"";$("channelSettingDescription").value=meta.data.description||"";$("channelSettingPrivate").checked=!!meta.data.is_private;$("copyChannelInvite").dataset.code=meta.data.invite_code||"";$("channelSettingTitle").disabled=!channelPermissions.canEditInfo;$("channelSettingDescription").disabled=!channelPermissions.canEditInfo;$("channelSettingPrivate").disabled=!channelPermissions.canEditInfo;$("saveChannelSettings").classList.toggle("hidden",!channelPermissions.canEditInfo);$("copyChannelInvite").classList.toggle("hidden",!canManageCurrentChannel);$("createInviteLink").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteExpiryHours").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteMaxUses").classList.toggle("hidden",!channelPermissions.canManageInvites);$("createPoll").classList.toggle("hidden",kind!=="channel"||!channelPermissions.canPublish);$("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("channelHeadAvatar").textContent=(meta.data.title||"گ").trim().slice(0,1);$("channelHeadAvatar").classList.toggle("channelInfoTap",kind!=="direct");$("chatTitle").classList.toggle("channelInfoTap",kind!=="direct");if(kind==="channel"||kind==="group")await renderChannelAvatar(meta.data.avatar_path,meta.data.title);$("channelMemberCount").textContent=kind==="group"?(members.count||0).toLocaleString("fa-IR")+" عضو":kind==="channel"?(members.count||0).toLocaleString("fa-IR")+(meta.data.is_private?" عضو · خصوصی":" مشترک"):"";$("chatInfo").textContent="ⓘ";$("chatInfo").setAttribute("aria-label",kind==="group"?"اطلاعات و پروفایل گروه":kind==="channel"?"اطلاعات و پروفایل کانال":"گزینه‌های گفتگو");$("backChats").textContent="➜";$("channelQuickMenu").classList.add("hidden");
  $("chatDescription").textContent=kind==="channel"?"کانال انتشار پست؛ فقط مدیران می‌توانند منتشر کنند":kind==="group"?"گروه گفت‌وگوی آزاد اعضا":"گفتگوی خصوصی";
  $("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("roomHero").classList.toggle("hidden",kind==="direct");$("roomMark").textContent=kind==="channel"?"▣":"👥";
  $("roomHeroTitle").textContent=meta.data.title||(kind==="channel"?"کانال CYRUS":"گروه CYRUS");
@@ -643,7 +647,16 @@ async function previewOrOpenRoom(room,source){const member=await sb.from("conver
 async function processInviteParam(){const params=new URLSearchParams(location.search),token=params.get("invite"),channelId=params.get("channel"),publicName=params.get("public"),privateName=params.get("private");if(!user)return;if(privateName||publicName){const {data,error}=await sb.rpc("cyrus_preview_room_by_username",{p_username:privateName||publicName,p_is_private:!!privateName});if(error){note("نمایش دعوت ناموفق بود: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"username",username:privateName||publicName,is_private:!!privateName});return;}if(token){const {data,error}=await sb.rpc("cyrus_preview_room_invite",{p_token:token});if(error){note("لینک دعوت قابل استفاده نیست: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"token",token});return;}if(channelId){const member=await sb.from("conversation_members").select("conversation_id").eq("conversation_id",channelId).eq("user_id",user.id).maybeSingle();history.replaceState(null,"",location.pathname);if(member.data){await openChat(channelId);note("کانال گزارش‌شده باز شد.");}}}
 async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh();await processInviteParam()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
 init();
-function showInvitePreview(room,source){pendingRoomInvite={...source,room};$("invitePreviewTitle").textContent=room.title||"گفتگو";$("invitePreviewKind").textContent=room.kind==="group"?"گروه":room.is_private?"کانال خصوصی":"کانال عمومی";$("invitePreviewDescription").textContent=room.description||"برای عضویت در این گفتگو، دکمه پیوستن را لمس کن.";const avatar=$("invitePreviewAvatar");avatar.textContent=(room.title||"ک").trim().slice(0,1);$("invitePreviewOverlay").classList.remove("hidden");}
+function showInvitePreview(room,source){
+ pendingRoomInvite={...source,room};
+ $("invitePreviewTitle").textContent=room.title||"گفتگو";
+ $("invitePreviewKind").textContent=room.kind==="group"?"گروه":room.is_private?"کانال خصوصی":"کانال عمومی";
+ $("invitePreviewDescription").textContent=room.description||"برای عضویت در این گفتگو، دکمه پیوستن را لمس کن.";
+ const avatar=$("invitePreviewAvatar");
+ const imageUrl=room.kind==="group"&&room.avatar_path?sb.storage.from("cyrus-group-avatars").getPublicUrl(room.avatar_path).data?.publicUrl:"";
+ setAvatarNode(avatar,imageUrl,room.title||"گروه");
+ $("invitePreviewOverlay").classList.remove("hidden");
+}
 $("closeInvitePreview").onclick=()=>{$("invitePreviewOverlay").classList.add("hidden");pendingRoomInvite=null;history.replaceState(null,"",location.pathname);};
 $("confirmInviteJoin").onclick=async()=>{if(!pendingRoomInvite)return;const src=pendingRoomInvite;const result=src.type==="token"?await sb.rpc("cyrus_join_room_invite",{p_token:src.token}):await sb.rpc("cyrus_join_room_by_username",{p_username:src.username,p_is_private:src.is_private});if(result.error){note("عضویت ناموفق بود: "+result.error.message,true);return;}const id=result.data;pendingRoomInvite=null;$("invitePreviewOverlay").classList.add("hidden");history.replaceState(null,"",location.pathname);await refresh();await openChat(id);note("عضویت با موفقیت انجام شد.");};
 
@@ -717,7 +730,13 @@ async function loadChannelMembers(){
 let channelProfileInviteLink="";
 function setAvatarNode(node,url,title){node.replaceChildren();if(url){const img=document.createElement("img");img.src=url;img.alt="تصویر "+(title||"کانال");node.appendChild(img);}else{node.textContent=(title||"ک").trim().slice(0,1)||"ک";}}
 async function renderChannelAvatar(path,title){
- let url="";if(path){const {data,error}=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(path,3600);if(error){note("دریافت عکس پروفایل ناموفق بود: "+error.message,true);}else if(data?.signedUrl){url=data.signedUrl;}}
+ let url="";
+ if(path&&currentChannelMeta?.kind==="group"){
+  url=sb.storage.from("cyrus-group-avatars").getPublicUrl(path).data?.publicUrl||"";
+ }else if(path){
+  const {data,error}=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(path,3600);
+  if(error){note("دریافت عکس پروفایل ناموفق بود: "+error.message,true);}else if(data?.signedUrl){url=data.signedUrl;}
+ }
  setAvatarNode($("channelHeadAvatar"),url,title);
  const fallback=$("channelInfoAvatarFallback"),photo=$("channelInfoAvatarImage");
  fallback.textContent=(title||"ک").trim().slice(0,1)||"ک";
@@ -834,7 +853,8 @@ async function openChannelInfo(){
  $("channelInfoNameInput").placeholder=isGroup?"نام گروه":"نام کانال";
  $("channelInfoUsernameLabel").classList.toggle("hidden",isGroup||!!m.is_private);
  $("channelInfoUsernameInput").classList.toggle("hidden",isGroup||!!m.is_private);
- $("channelInfoChoosePhoto").classList.add("hidden");
+ $("channelInfoChoosePhoto").classList.toggle("hidden",isGroup?!(currentChannelRole==="owner"||currentChannelRole==="admin"):!(channelPermissions.canEditInfo||currentChannelRole==="owner"));
+ $("channelInfoChoosePhoto").textContent=isGroup?"افزودن پروفایل":"انتخاب عکس پروفایل";
  $("channelManagementScreen").querySelector(".rubikaEditHeader strong").textContent=isGroup?"ویرایش گروه":"ویرایش";
  $("channelInfoManagement").querySelector(".rubikaNameInput small").textContent=isGroup?"نام گروه":"نام کانال";
  $("channelInfoManagement").querySelectorAll(".rubikaManagementRows b").forEach(x=>{if(x.textContent==="مشترکین")x.textContent=isGroup?"اعضا":"مشترکین"});
@@ -1003,27 +1023,33 @@ $("channelInfoAvatarFile").onchange=async()=>{
  let uploadedPath="",committed=false;
  choose.disabled=true;choose.textContent="در حال بارگذاری…";
  try{
-  if(!user?.id||!currentChat||currentChannelMeta?.kind!=="channel")throw new Error("کانال یا حساب کاربری فعال نیست؛ دوباره وارد کانال شو.");
+  const roomKind=currentChannelMeta?.kind;
+  if(!user?.id||!currentChat||!["channel","group"].includes(roomKind))throw new Error("گروه یا کانال فعال نیست؛ دوباره وارد گفتگو شو.");
+  if(roomKind==="group"&&!(currentChannelRole==="owner"||currentChannelRole==="admin"))throw new Error("فقط سازنده یا مدیر گروه می‌تواند پروفایل را تغییر دهد.");
+  if(roomKind==="channel"&&!channelPermissions.canEditInfo)throw new Error("اجازه تغییر پروفایل کانال را نداری.");
   if(file.size>20*1024*1024)throw new Error("حجم عکس اصلی نباید بیشتر از ۲۰ مگابایت باشد.");
   note("در حال آماده‌سازی عکس پروفایل…");
   const imageFile=await prepareChannelAvatarImage(file);
   const oldPath=currentChannelMeta?.avatar_path||"";
+  const bucket=roomKind==="group"?"cyrus-group-avatars":"cyrus-channel-avatars";
   const path=currentChat+"/"+user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
   note("در حال ارسال عکس به سرور…");
   const sessionResult=await sb.auth.getSession();
   if(sessionResult.error)throw sessionResult.error;
   if(!sessionResult.data?.session)throw new Error("نشست کاربری منقضی شده؛ خارج شو و دوباره وارد حساب شو.");
-  const uploadResult=await sb.storage.from("cyrus-channel-avatars").upload(path,imageFile,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+  const uploadResult=await sb.storage.from(bucket).upload(path,imageFile,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
   if(uploadResult.error)throw uploadResult.error;
   uploadedPath=path;
   note("عکس ارسال شد؛ در حال ثبت آن روی پروفایل کانال…");
-  const updateResult=await sb.rpc("cyrus_update_channel_profile",{
-   p_conversation_id:currentChat,
-   p_title:currentChannelMeta.title||"کانال",
-   p_description:currentChannelMeta.description||"",
-   p_is_private:!!currentChannelMeta.is_private,
-   p_avatar_path:path
-  });
+  const updateResult=roomKind==="group"
+   ?await sb.rpc("cyrus_update_group_avatar",{p_conversation_id:currentChat,p_avatar_path:path})
+   :await sb.rpc("cyrus_update_channel_profile",{
+     p_conversation_id:currentChat,
+     p_title:currentChannelMeta.title||"کانال",
+     p_description:currentChannelMeta.description||"",
+     p_is_private:!!currentChannelMeta.is_private,
+     p_avatar_path:path
+    });
   if(updateResult.error)throw updateResult.error;
   const verify=await sb.from("conversations").select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at").eq("id",currentChat).single();
   if(verify.error)throw verify.error;
@@ -1031,14 +1057,14 @@ $("channelInfoAvatarFile").onchange=async()=>{
   currentChannelMeta=verify.data;committed=true;
   await renderChannelAvatar(path,currentChannelMeta.title);
   if(oldPath&&oldPath!==path){
-   const removeResult=await sb.storage.from("cyrus-channel-avatars").remove([oldPath]);
+   const removeResult=await sb.storage.from(bucket).remove([oldPath]);
    if(removeResult.error)console.warn("Old channel avatar cleanup failed",removeResult.error);
   }
   note("عکس پروفایل کانال با موفقیت ذخیره و نمایش داده شد.");
  }catch(error){
   console.error("Channel avatar upload failed",error);
   if(uploadedPath&&!committed){
-   try{await sb.storage.from("cyrus-channel-avatars").remove([uploadedPath]);}catch(cleanupError){console.warn("Avatar cleanup failed",cleanupError);}
+   try{await sb.storage.from(currentChannelMeta?.kind==="group"?"cyrus-group-avatars":"cyrus-channel-avatars").remove([uploadedPath]);}catch(cleanupError){console.warn("Avatar cleanup failed",cleanupError);}
   }
   const message=error?.message||String(error)||"خطای نامشخص";
   if(message.toLowerCase().includes("failed to fetch")||error instanceof TypeError){
