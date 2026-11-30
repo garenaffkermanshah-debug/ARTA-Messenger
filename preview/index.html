@@ -166,7 +166,7 @@ $("authBtn").onclick=async()=>{
   const existing=await sb.auth.getSession();
   if(existing.data?.session?.user){
    user=existing.data.session.user;showApp();note("حساب از قبل تأیید شده؛ در حال بارگذاری...");
-   await ensureProfile();await refresh();return;
+   await ensureProfile();await refresh();await processInviteParam();return;
   }
   if(!$("otpArea").classList.contains("hidden")){
    const token=normalizeDigits($("otp").value.trim()).replace(/\s/g,"");
@@ -179,7 +179,7 @@ $("authBtn").onclick=async()=>{
    const sessionCheck=await sb.auth.getSession();
    if(!sessionCheck.data?.session)throw new Error("کد پذیرفته شد اما نشست ورود ذخیره نشد. صفحه را تازه‌سازی کن و دوباره وارد شو.");
    user=sessionCheck.data.session.user;showApp();note("ورود موفق بود؛ حساب در حال بارگذاری است...");
-   await ensureProfile();await refresh();
+   await ensureProfile();await refresh();await processInviteParam();
   }else{
    if(!email||!email.includes("@"))throw new Error("ایمیل معتبر وارد کن.");
    const {error}=await sb.auth.signInWithOtp({email,options:{shouldCreateUser:true}});
@@ -255,7 +255,8 @@ $("messages").onclick=async e=>{
 $("replyStatus").onclick=()=>{replyToId=null;$("replyStatus").textContent=""};
 $("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
 $("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
-async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
+async function processInviteParam(){const token=new URLSearchParams(location.search).get("invite");if(!token||!user)return;const {data,error}=await sb.rpc("cyrus_use_channel_invite",{p_token:token});if(error){note("لینک دعوت قابل استفاده نیست: "+error.message,true);return}history.replaceState(null,"",location.pathname);await openChat(data);note("از طریق لینک دعوت به کانال پیوستی.")}
+async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh();await processInviteParam()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
 init();
 
 async function cyrusCreateRoom(kind){
