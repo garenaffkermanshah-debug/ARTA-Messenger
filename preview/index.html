@@ -603,7 +603,7 @@ $("messages").onclick=async e=>{
    if(error)throw error;
    const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",currentChat).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");
    if(r.error)throw r.error;
-   await renderMessages(r.data||[],"channel");
+   await renderMessages(r.data||[],currentChannelMeta?.kind||"channel");
   }catch(error){note("ثبت واکنش ناموفق بود: "+(error.message||error),true);reaction.disabled=false;}
   return;
  }
