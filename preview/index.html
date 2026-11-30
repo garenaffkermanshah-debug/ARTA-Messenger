@@ -524,10 +524,13 @@ async function loadChannelMembers(){
 let channelProfileInviteLink="";
 function setAvatarNode(node,url,title){node.replaceChildren();if(url){const img=document.createElement("img");img.src=url;img.alt="تصویر "+(title||"کانال");node.appendChild(img);}else{node.textContent=(title||"ک").trim().slice(0,1)||"ک";}}
 async function renderChannelAvatar(path,title){
- let url="";if(path){const {data,error}=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(path,3600);if(error)note("بارگذاری عکس کانال ناموفق بود: "+error.message,true);else url=data.signedUrl;}
+ let url="";if(path){const {data,error}=await sb.storage.from("cyrus-channel-avatars").createSignedUrl(path,3600);if(error){note("دریافت عکس پروفایل ناموفق بود: "+error.message,true);}else if(data?.signedUrl){url=data.signedUrl;}}
  setAvatarNode($("channelHeadAvatar"),url,title);
- $("channelInfoAvatarFallback").classList.toggle("hidden",!!url);$("channelInfoAvatarFallback").textContent=(title||"ک").trim().slice(0,1)||"ک";
- $("channelInfoAvatarImage").classList.toggle("hidden",!url);if(url)$("channelInfoAvatarImage").src=url;else $("channelInfoAvatarImage").removeAttribute("src");
+ const fallback=$("channelInfoAvatarFallback"),photo=$("channelInfoAvatarImage");
+ fallback.textContent=(title||"ک").trim().slice(0,1)||"ک";
+ photo.onload=()=>{photo.classList.remove("hidden");fallback.classList.add("hidden");};
+ photo.onerror=()=>{photo.classList.add("hidden");fallback.classList.remove("hidden");};
+ if(url){photo.src=url;photo.classList.remove("hidden");fallback.classList.add("hidden");}else{photo.removeAttribute("src");photo.classList.add("hidden");fallback.classList.remove("hidden");}
  const mini=$("channelInfoEditAvatarPreview");if(mini){mini.replaceChildren();if(url){const img=document.createElement("img");img.src=url;img.alt="عکس کانال";mini.appendChild(img);}else mini.textContent=(title||"ک").trim().slice(0,1)||"ک";}
 }
 async function loadChannelInfoMembers(targetId="channelInfoMembers"){
@@ -599,7 +602,7 @@ async function openChannelInfo(){
  await renderChannelAvatar(m.avatar_path,m.title);await refreshChannelProfileInvite();$("channelInfoOverlay").classList.remove("hidden");
 }
 $("channelHeadAvatar").onclick=openChannelInfo;$("chatTitle").onclick=openChannelInfo;$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
-$("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>$("channelManagementBack").click();
+$("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>$("channelManagementBack").click();
 $("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelInfoMembersManagePanel");$("channelInfoManageInvitesBtn").onclick=()=>toggleChannelProfilePanel("channelInfoInvitesPanel");
 $("channelInfoMembersToggle").onclick=async()=>{const box=$("channelInfoMembers"),on=box.classList.contains("hidden");box.classList.toggle("hidden",!on);$("channelInfoMembersToggle").textContent=on?"بستن فهرست":"مشاهده اعضا";if(on)await loadChannelInfoMembers();};
 $("rubikaChannelType").onclick=async()=>{if(currentChannelMeta?.created_by!==user?.id&&currentChannelRole!=="admin"&&!channelPermissions.canEditInfo){note("فقط سازنده یا مدیر دارای مجوز می‌تواند نوع کانال را تغییر دهد.",true);return;}const next=!currentChannelMeta.is_private;let chosen=null;if(!next){chosen=prompt("نام کاربری عمومی کانال را انتخاب کن (۴ تا ۳۰ حرف انگلیسی، عدد یا زیرخط):",currentChannelMeta.username||"");if(chosen===null)return;chosen=chosen.trim().replace(/^@/,"");if(!/^[a-z][a-z0-9_]{3,29}$/i.test(chosen)){note("نام کاربری معتبر نیست؛ با حرف انگلیسی شروع شود و ۴ تا ۳۰ نویسه باشد.",true);return;}}const {data,error}=await sb.rpc("cyrus_set_channel_visibility",{p_conversation_id:currentChat,p_is_private:next,p_username:chosen});if(error){note("تغییر نوع کانال انجام نشد: "+error.message,true);return;}currentChannelMeta.is_private=next;currentChannelMeta.username=data;$("rubikaChannelTypeValue").textContent=next?"خصوصی":"عمومی";$("channelInfoSubtitle").textContent=next?"خصوصی":"عمومی";$("channelInfoUsername").textContent=next?"کانال خصوصی":"@"+data;$("channelInfoUsernameInput").value=next?"":data;$("channelInfoUsernameInput").classList.toggle("hidden",next);$("channelInfoUsernameLabel").classList.toggle("hidden",next);await refreshChannelProfileInvite();note(next?"کانال خصوصی شد و شناسه دعوت اختصاصی ساخته شد.":"کانال عمومی شد و نام کاربری ثبت شد.");};
@@ -621,14 +624,14 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
  if(action==="group"){note("برای این کانال هنوز گفتگوی گروهی متصل نشده است.");}
 }));
 
-$("channelInfoCancelBtn").onclick=()=>setChannelInfoEdit(false);$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
+$("channelInfoCancelBtn").onclick=()=>{setChannelInfoEdit(false);$("channelInfoNameInput").value=currentChannelMeta?.title||"";$("channelInfoDescriptionInput").value=currentChannelMeta?.description||"";$("channelInfoUsernameInput").value=currentChannelMeta?.username||"";};$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
 $("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 $("channelInfoSaveBtn").onclick=async()=>{
  const title=$("channelInfoNameInput").value.trim(),description=$("channelInfoDescriptionInput").value.trim(),username=$("channelInfoUsernameInput").value.trim();if(!title){note("نام کانال نمی‌تواند خالی باشد.",true);return;}
  const {error}=await sb.rpc("cyrus_update_channel_profile",{p_conversation_id:currentChat,p_title:title,p_description:description,p_is_private:!!currentChannelMeta.is_private,p_avatar_path:currentChannelMeta.avatar_path||null});
  if(error){note("ذخیره اطلاعات کانال ناموفق بود: "+error.message,true);return;}
  if(!currentChannelMeta.is_private){const {error:usernameError}=await sb.rpc("cyrus_update_channel_username",{p_conversation_id:currentChat,p_username:username});if(usernameError){note("اطلاعات ذخیره شد اما نام کاربری تغییر نکرد: "+usernameError.message,true);return;}}
- const id=currentChat;note("اطلاعات کانال ذخیره شد.");await openChat(id);await openChannelInfo();
+ const id=currentChat;currentChannelMeta.title=title;currentChannelMeta.description=description;currentChannelMeta.username=currentChannelMeta.is_private?currentChannelMeta.username:username;setChannelInfoEdit(false);note("اطلاعات کانال ذخیره شد.");await openChat(id);await openChannelInfo();
 };
 $("channelInfoAvatarFile").onchange=async()=>{
  const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
