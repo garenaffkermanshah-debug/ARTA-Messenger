@@ -25,14 +25,14 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #chatView.channelMode{position:fixed;z-index:60;inset:0;margin:0;padding:0;border:0;border-radius:0;background:#101b25;box-shadow:none;display:flex;flex-direction:column;overflow:hidden}
 #chatView.channelMode:before{content:"";position:absolute;inset:58px 0 58px;pointer-events:none;opacity:.16;background-image:radial-gradient(circle at 20% 20%,transparent 0 12px,#617180 13px,transparent 14px),radial-gradient(circle at 70% 55%,transparent 0 17px,#617180 18px,transparent 19px),radial-gradient(circle at 40% 80%,transparent 0 10px,#617180 11px,transparent 12px);background-size:120px 130px,160px 170px,100px 115px}
 #chatView.channelMode .chatHeader{position:relative;z-index:2;flex:0 0 58px;height:58px;padding:5px 12px;margin:0;background:#202d38;border-bottom:1px solid #34414d;display:flex;flex-direction:row;flex-wrap:nowrap;gap:10px;align-items:center;direction:rtl}
-#chatView.channelMode .channelHeadAvatar{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#b79bff,#7152d6);color:#fff;font-size:17px;font-weight:bold}
+#chatView.channelMode .channelHeadAvatar{order:1;display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:50%;background:linear-gradient(145deg,#b79bff,#7152d6);color:#fff;font-size:17px;font-weight:bold}
 #chatView.channelMode .channelHeadText small{display:block}
 #chatView.channelMode #chatTitle{flex:1;min-width:0;font-size:14px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #chatView.channelMode #chatKind{display:none}
-#chatView.channelMode .chatTools{display:flex;flex:0 0 auto;gap:4px}
-#chatView.channelMode #chatInfo{display:block;position:absolute;left:8px;top:8px;z-index:3;background:transparent;color:#e5edf5;padding:7px;font-size:22px}
+#chatView.channelMode .chatTools{order:3;display:flex;flex:0 0 auto;gap:4px}
+#chatView.channelMode #chatInfo{display:block;position:static;order:0;flex:0 0 34px;width:34px;height:40px;background:transparent;color:#e5edf5;padding:4px;font-size:22px}
 #chatView.channelMode #addMember{display:none}
-#chatView.channelMode #backChats{background:transparent;color:#eef3f8;font-size:22px;padding:7px 10px}
+#chatView.channelMode #backChats{order:0;background:transparent;color:#eef3f8;font-size:22px;padding:7px 10px}
 #chatView.channelMode #roomHero,#chatView.channelMode #channelFeedTitle,#chatView.channelMode #chatDescription,#chatView.channelMode #replyStatus,#chatView.channelMode #messageSearch,#chatView.channelMode #composerHint{display:none!important}
 #chatView.channelMode .messages{position:relative;z-index:1;flex:1;height:auto;min-height:0;overflow-y:auto;padding:12px 9px 16px;gap:12px;background:transparent}
 #chatView.channelMode .postCard{width:min(100%,560px);align-self:flex-start;margin:0;background:#202d38;border:1px solid #34434e;border-radius:14px;padding:11px 13px;box-shadow:none}
