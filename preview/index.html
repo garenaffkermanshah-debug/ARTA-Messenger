@@ -251,7 +251,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
  <div class="rubikaEditScroll" id="channelInfoManagement">
   <section class="rubikaEditSection">
    <div class="rubikaNameEdit"><div class="rubikaEditAvatar"><div id="channelInfoEditAvatarPreview" class="channelProfileMiniAvatar">ک</div></div><div class="rubikaNameInput"><input id="channelInfoNameInput" maxlength="80" placeholder="نام کانال"><small>نام کانال</small></div></div>
-   <div class="rubikaPhotoLine"><button id="channelInfoChoosePhoto" class="secondary" type="button">انتخاب عکس پروفایل</button><input id="channelInfoAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" style="position:absolute;width:1px;height:1px;opacity:0"></div>
+   <div class="rubikaPhotoLine"><button id="channelInfoChoosePhoto" class="secondary" type="button">انتخاب عکس پروفایل</button><input id="channelInfoAvatarFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></div>
    <label id="channelInfoUsernameLabel" for="channelInfoUsernameInput">نام کاربری کانال</label><input id="channelInfoUsernameInput" maxlength="32" placeholder="نام کاربری انگلیسی"><label for="channelInfoDescriptionInput">توضیحات (اختیاری)</label><textarea id="channelInfoDescriptionInput" rows="2" maxlength="500" placeholder="توضیحات (اختیاری)"></textarea>
   </section>
   <section class="rubikaEditSection">
@@ -759,29 +759,81 @@ async function saveChannelProfileNow(){
 }
 window.cyrusSaveChannelProfileNow=saveChannelProfileNow;
 
-$("channelInfoAvatarFile").onchange=async()=>{
- const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
- if(!["image/jpeg","image/png","image/webp"].includes(file.type)){note("فقط تصویر JPG، PNG یا WEBP مجاز است.",true);$("channelInfoAvatarFile").value="";return;}
- if(file.size>5*1024*1024){note("حجم عکس باید حداکثر ۵ مگابایت باشد.",true);$("channelInfoAvatarFile").value="";return;}
- const oldPath=currentChannelMeta?.avatar_path||"",ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg",path=currentChat+"/"+user.id+"/"+Date.now()+"."+ext;
- note("در حال بارگذاری عکس کانال...");
- let upload;
+async function prepareChannelAvatarImage(file){
+ if(!file||!file.type?.startsWith("image/"))throw new Error("فایل انتخاب‌شده تصویر معتبر نیست.");
+ let bitmap=null,objectUrl=null,image=null;
  try{
-  upload=await sb.storage.from("cyrus-channel-avatars").upload(path,file,{contentType:file.type,upsert:false});
- }catch(e){
-  console.error("Channel avatar upload network error",e);
-  note("ارتباط با سرور بارگذاری عکس برقرار نشد. اینترنت یا دسترسی به دامنه Supabase را بررسی کن و دوباره تلاش کن.",true);
-  $("channelInfoAvatarFile").value="";return;
+  if(typeof createImageBitmap==="function") bitmap=await createImageBitmap(file);
+  else{
+   objectUrl=URL.createObjectURL(file);
+   image=await new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>resolve(img);img.onerror=()=>reject(new Error("مرورگر نتوانست این فرمت عکس را باز کند."));img.src=objectUrl;});
+  }
+  const width=bitmap?.width||image?.naturalWidth||0,height=bitmap?.height||image?.naturalHeight||0;
+  if(!width||!height)throw new Error("ابعاد تصویر قابل خواندن نیست.");
+  const scale=Math.min(1,1024/Math.max(width,height)),w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+  const canvas=document.createElement("canvas");canvas.width=w;canvas.height=h;
+  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("پردازش تصویر در این مرورگر پشتیبانی نمی‌شود.");
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,w,h);ctx.drawImage(bitmap||image,0,0,w,h);
+  const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error("تبدیل تصویر ناموفق بود.")),"image/jpeg",0.86));
+  if(blob.size>5*1024*1024)throw new Error("حجم عکس پس از فشرده‌سازی هنوز بیشتر از ۵ مگابایت است.");
+  return new File([blob],"channel-avatar.jpg",{type:"image/jpeg",lastModified:Date.now()});
+ }finally{
+  if(bitmap)bitmap.close?.();
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
  }
- if(upload.error){
-  console.error("Channel avatar upload error",upload.error);
-  note("بارگذاری عکس ناموفق بود: "+(upload.error.message||"خطای نامشخص"),true);
-  $("channelInfoAvatarFile").value="";return;
+}
+$("channelInfoAvatarFile").onchange=async()=>{
+ const input=$("channelInfoAvatarFile"),file=input.files?.[0];if(!file)return;
+ const choose=$("channelInfoChoosePhoto"),oldLabel=choose.textContent;
+ let uploadedPath="",committed=false;
+ choose.disabled=true;choose.textContent="در حال بارگذاری…";
+ try{
+  if(!user?.id||!currentChat||currentChannelMeta?.kind!=="channel")throw new Error("کانال یا حساب کاربری فعال نیست؛ دوباره وارد کانال شو.");
+  if(file.size>20*1024*1024)throw new Error("حجم عکس اصلی نباید بیشتر از ۲۰ مگابایت باشد.");
+  note("در حال آماده‌سازی عکس پروفایل…");
+  const imageFile=await prepareChannelAvatarImage(file);
+  const oldPath=currentChannelMeta?.avatar_path||"";
+  const path=currentChat+"/"+user.id+"/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+".jpg";
+  note("در حال ارسال عکس به سرور…");
+  const sessionResult=await sb.auth.getSession();
+  if(sessionResult.error)throw sessionResult.error;
+  if(!sessionResult.data?.session)throw new Error("نشست کاربری منقضی شده؛ خارج شو و دوباره وارد حساب شو.");
+  const uploadResult=await sb.storage.from("cyrus-channel-avatars").upload(path,imageFile,{contentType:"image/jpeg",cacheControl:"3600",upsert:false});
+  if(uploadResult.error)throw uploadResult.error;
+  uploadedPath=path;
+  note("عکس ارسال شد؛ در حال ثبت آن روی پروفایل کانال…");
+  const updateResult=await sb.rpc("cyrus_update_channel_profile",{
+   p_conversation_id:currentChat,
+   p_title:currentChannelMeta.title||"کانال",
+   p_description:currentChannelMeta.description||"",
+   p_is_private:!!currentChannelMeta.is_private,
+   p_avatar_path:path
+  });
+  if(updateResult.error)throw updateResult.error;
+  const verify=await sb.from("conversations").select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at").eq("id",currentChat).single();
+  if(verify.error)throw verify.error;
+  if(verify.data.avatar_path!==path)throw new Error("سرور عکس را دریافت کرد اما آدرس آن در پروفایل ذخیره نشد.");
+  currentChannelMeta=verify.data;committed=true;
+  await renderChannelAvatar(path,currentChannelMeta.title);
+  if(oldPath&&oldPath!==path){
+   const removeResult=await sb.storage.from("cyrus-channel-avatars").remove([oldPath]);
+   if(removeResult.error)console.warn("Old channel avatar cleanup failed",removeResult.error);
+  }
+  note("عکس پروفایل کانال با موفقیت ذخیره و نمایش داده شد.");
+ }catch(error){
+  console.error("Channel avatar upload failed",error);
+  if(uploadedPath&&!committed){
+   try{await sb.storage.from("cyrus-channel-avatars").remove([uploadedPath]);}catch(cleanupError){console.warn("Avatar cleanup failed",cleanupError);}
+  }
+  const message=error?.message||String(error)||"خطای نامشخص";
+  if(message.toLowerCase().includes("failed to fetch")||error instanceof TypeError){
+   note("ارتباط مرورگر با سرور ذخیره عکس برقرار نشد (Failed to fetch). اتصال اینترنت یا دسترسی به دامنه Supabase را بررسی کن و دوباره امتحان کن.",true);
+  }else{
+   note("بارگذاری عکس ناموفق بود: "+message,true);
+  }
+ }finally{
+  choose.disabled=false;choose.textContent=oldLabel;input.value="";
  }
- const {error}=await sb.rpc("cyrus_update_channel_profile",{p_conversation_id:currentChat,p_title:currentChannelMeta.title||"کانال",p_description:currentChannelMeta.description||"",p_is_private:!!currentChannelMeta.is_private,p_avatar_path:path});
- if(error){await sb.storage.from("cyrus-channel-avatars").remove([path]);note("ثبت عکس کانال ناموفق بود: "+error.message,true);$("channelInfoAvatarFile").value="";return;}
- currentChannelMeta.avatar_path=path;if(oldPath&&oldPath!==path)await sb.storage.from("cyrus-channel-avatars").remove([oldPath]);
- await renderChannelAvatar(path,currentChannelMeta.title);$("channelInfoAvatarFile").value="";note("عکس پروفایل کانال تغییر کرد.");
 };
 $("channelInfoCopyLinkBtn").onclick=async()=>{if(!channelProfileInviteLink)return;try{await navigator.clipboard.writeText(channelProfileInviteLink);note("لینک کانال کپی شد.");}catch(_){prompt("لینک کانال:",channelProfileInviteLink);}};
 $("channelInfoShareBtn").onclick=async()=>{if(!channelProfileInviteLink)return;if(navigator.share){try{await navigator.share({title:currentChannelMeta?.title||"کانال CYRUS",text:currentChannelMeta?.description||"دعوت به کانال",url:channelProfileInviteLink});}catch(e){if(e.name!=="AbortError")note("اشتراک‌گذاری انجام نشد: "+e.message,true);}}else{$("channelInfoCopyLinkBtn").click();}};
