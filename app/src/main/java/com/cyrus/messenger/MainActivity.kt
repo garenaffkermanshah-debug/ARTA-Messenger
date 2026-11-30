@@ -151,7 +151,7 @@ private fun CyrusApp() {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF151923), Ink, Color(0xFF08090D)))).systemBarsPadding()) {
                 if (signedIn) {
-                    MainMessenger(email, onSignOut = {
+                    MainMessenger(email, initialStatus = message, onSignOut = {
                         scope.launch {
                             runCatching { SupabaseProvider.client.auth.signOut() }
                             signedIn = false; stage = AuthStage.EMAIL; otp = ""; message = null
@@ -187,9 +187,17 @@ private fun CyrusApp() {
                                             }
                                         } else if (otp.length != 6) message = "کد باید دقیقاً ۶ رقم باشد."
                                         else {
+                                            // OTP verification is the authentication boundary.
+                                            // Do not keep the user on the login screen if profile setup fails.
                                             SupabaseProvider.client.auth.verifyEmailOtp(type = OtpType.Email.EMAIL, email = email, token = otp)
-                                            CyrusRepository.ensureProfile(email)
                                             signedIn = true
+                                            message = null
+                                            try {
+                                                CyrusRepository.ensureProfile(email)
+                                            } catch (profileError: Exception) {
+                                                message = "ورود موفق بود؛ تکمیل پروفایل با خطا روبه‌رو شد: " +
+                                                    (profileError.message?.take(100) ?: "خطای نامشخص")
+                                            }
                                         }
                                     } catch (e: Exception) { message = e.message?.take(180) ?: "ارتباط با سرور برقرار نشد." }
                                     finally { busy = false }
@@ -228,7 +236,7 @@ private fun AuthField(value: String, onChange: (String) -> Unit, label: String, 
 }
 
 @Composable
-private fun MainMessenger(email: String, onSignOut: () -> Unit) {
+private fun MainMessenger(email: String, initialStatus: String? = null, onSignOut: () -> Unit) {
     val userId = remember { SupabaseProvider.client.auth.currentUserOrNull()?.id.orEmpty() }
     var tab by remember { mutableStateOf(MainTab.CHATS) }
     var people by remember { mutableStateOf<List<ProfileRow>>(emptyList()) }
@@ -238,7 +246,7 @@ private fun MainMessenger(email: String, onSignOut: () -> Unit) {
     var messages by remember { mutableStateOf<List<MessageRow>>(emptyList()) }
     var query by remember { mutableStateOf("") }
     var draft by remember { mutableStateOf("") }
-    var status by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf(initialStatus) }
     var loading by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
