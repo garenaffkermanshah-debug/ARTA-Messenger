@@ -278,7 +278,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 .replyPreview span{font-size:12px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .replyPreview #cancelReply{position:absolute;left:7px;top:7px;width:27px;height:27px;border:0;border-radius:50%;background:#344958;color:#fff;font-size:19px;line-height:1;display:grid;place-items:center;padding:0}
 #chatView .messages .bubble,#chatView .messages .postCard{touch-action:pan-y}
-.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba}.aboutCyrusMark{width:72px;height:72px;margin:18px auto 10px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#d9bd86,#795c2d);color:#15212b;font-size:42px;font-weight:bold;box-shadow:0 8px 24px #0005}.aboutCyrusTitle{text-align:center;color:#e8d2a7;margin:8px}.aboutCyrusText{text-align:center;color:#b9c8d1;font-size:12px;line-height:2;padding:0 14px 14px}.profileCameraButton{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:#d6b779;color:#17232d;border:3px solid #17232d;font-size:15px;box-shadow:0 3px 10px #0008;z-index:3}.profileCameraButton.hidden{display:none!important}.channelProfileAvatarWrap{overflow:visible}.channelProfileAvatarWrap #channelInfoAvatarImage,.channelProfileAvatarWrap #channelInfoAvatarFallback{border-radius:50%;overflow:hidden} </style></head>
+.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba}.settingsSupportLink{color:inherit;text-decoration:none}.settingsSupportLink:active{background:#ffffff0b}.groupUsernameStatus{display:block;min-height:18px;margin:-2px 2px 8px;color:#aab8c3;font-size:11px;line-height:1.7}.groupUsernameStatus.available{color:#55d69a}.groupUsernameStatus.unavailable{color:#ff8585}.groupUsernameStatus.checking{color:#d8bd83}.aboutCyrusMark{width:72px;height:72px;margin:18px auto 10px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#d9bd86,#795c2d);color:#15212b;font-size:42px;font-weight:bold;box-shadow:0 8px 24px #0005}.aboutCyrusTitle{text-align:center;color:#e8d2a7;margin:8px}.aboutCyrusText{text-align:center;color:#b9c8d1;font-size:12px;line-height:2;padding:0 14px 14px}.profileCameraButton{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:#d6b779;color:#17232d;border:3px solid #17232d;font-size:15px;box-shadow:0 3px 10px #0008;z-index:3}.profileCameraButton.hidden{display:none!important}.channelProfileAvatarWrap{overflow:visible}.channelProfileAvatarWrap #channelInfoAvatarImage,.channelProfileAvatarWrap #channelInfoAvatarFallback{border-radius:50%;overflow:hidden} </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
 <section id="auth" class="panel">
@@ -309,6 +309,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <div class="settingsRow settingsNav" data-settings-target="data"><span>داده‌ها و ذخیره‌سازی</span><b class="settingsNavIcon">💾 <i>‹</i></b></div>
 <div class="settingsRow settingsNav" data-settings-target="appearance"><span>تنظیمات ظاهری</span><b class="settingsNavIcon">🎨 <i>‹</i></b></div>
 <div class="settingsRow settingsNav" data-settings-target="stickers"><span>استیکر و ایموجی</span><b class="settingsNavIcon">😊 <i>‹</i></b></div>
+<a class="settingsRow settingsNav settingsSupportLink" href="https://t.me/EMPRATOR_CYRUS" target="_blank" rel="noopener noreferrer"><span>پشتیبانی</span><b class="settingsNavIcon">🎧 <i>‹</i></b></a>
 <div class="settingsRow settingsNav" data-settings-target="about"><span>درباره «کوروش»</span><b class="settingsNavIcon">🏛️ <i>‹</i></b></div>
 </details>
 <div class="settingsSubpage hidden" id="settingsPrivacy">
@@ -416,7 +417,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
   <section class="rubikaEditSection">
    <div class="rubikaNameEdit"><div class="rubikaEditAvatar"><div id="channelInfoEditAvatarPreview" class="channelProfileMiniAvatar">ک</div></div><div class="rubikaNameInput"><input id="channelInfoNameInput" maxlength="80" placeholder="نام کانال"><small>نام کانال</small></div></div>
    <div class="rubikaPhotoLine"><button id="channelInfoChoosePhoto" class="secondary" type="button">انتخاب عکس پروفایل</button><input id="channelInfoAvatarFile" type="file" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></div>
-   <label id="channelInfoUsernameLabel" for="channelInfoUsernameInput">نام کاربری کانال</label><input id="channelInfoUsernameInput" maxlength="32" placeholder="نام کاربری انگلیسی"><label for="channelInfoDescriptionInput">توضیحات (اختیاری)</label><textarea id="channelInfoDescriptionInput" rows="2" maxlength="500" placeholder="توضیحات (اختیاری)"></textarea>
+   <label id="channelInfoUsernameLabel" for="channelInfoUsernameInput">شناسه یکتای گروه / نام کاربری کانال</label><input id="channelInfoUsernameInput" maxlength="32" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="مثلاً cyrus_group"><small id="groupUsernameStatus" class="groupUsernameStatus" aria-live="polite"></small><label for="channelInfoDescriptionInput">توضیحات (اختیاری)</label><textarea id="channelInfoDescriptionInput" rows="2" maxlength="500" placeholder="توضیحات (اختیاری)"></textarea>
   </section>
   <section class="rubikaEditSection">
    <button type="button" class="rubikaSettingRow" id="rubikaChannelType"><span><b>نوع کانال</b><small id="rubikaChannelTypeValue">عمومی</small></span><span>›</span></button>
@@ -952,6 +953,7 @@ function setChannelInfoEdit(on){
  $("channelInfoUsernameInput").value=(currentChannelMeta?.kind==="channel"&&currentChannelMeta?.is_private)?"":(currentChannelMeta?.username||"");
  $("rubikaChannelTypeValue").textContent=currentChannelMeta?.is_private?"خصوصی":"عمومی";
  $("channelInfoEditPanel").classList.toggle("hidden",!on);
+ if(on&&currentChannelMeta?.kind==="group")setTimeout(()=>checkGroupUsernameAvailability(false),0);else setGroupUsernameStatus("");
 }
 
 function toggleChannelProfilePanel(id){
@@ -1143,13 +1145,16 @@ async function saveChannelProfileNow(){
  saveButton.textContent="…";
  try{
   if(currentChannelMeta?.kind==="group"){
-   if(username&&!/^[a-zA-Z0-9_]{3,32}$/.test(username)){note("نام کاربری باید ۳ تا ۳۲ حرف انگلیسی، عدد یا زیرخط باشد.",true);return;}
-   const {data,error}=await sb.rpc("cyrus_save_group_profile_with_username",{p_conversation_id:id,p_title:title,p_description:description,p_username:username});
+   const normalizedUsername=username.replace(/^@/,"").toLowerCase();
+   if(!/^[a-z0-9_]{3,32}$/.test(normalizedUsername))throw new Error("شناسه یکتا الزامی است و باید ۳ تا ۳۲ نویسه انگلیسی، عدد یا زیرخط داشته باشد.");
+   $("channelInfoUsernameInput").value=normalizedUsername;
+   if(!(await checkGroupUsernameAvailability()))throw new Error("این شناسه قابل استفاده نیست؛ شناسه دیگری انتخاب کن.");
+   const {data,error}=await sb.rpc("cyrus_save_group_profile_with_username",{p_conversation_id:id,p_title:title,p_description:description,p_username:normalizedUsername});
    if(error)throw error;
-   if(!data||data.id!==id||data.title!==title||data.description!==description||((data.username||null)!==(username.trim().toLowerCase()||null)))throw new Error("سرور اطلاعات گروه را تأیید نکرد.");
+   if(!data||data.id!==id||data.title!==title||data.description!==description||((data.username||null)!==(normalizedUsername||null)))throw new Error("سرور اطلاعات گروه را تأیید نکرد.");
    const verify=await sb.from("conversations").select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at").eq("id",id).single();
    if(verify.error)throw verify.error;
-   if((verify.data.username||null)!==(username.trim().toLowerCase()||null))throw new Error("نام کاربری گروه در پایگاه‌داده تأیید نشد.");currentChannelMeta=verify.data;setChannelInfoEdit(false);await openChat(id);await openChannelInfo();note("نام، توضیحات و نام کاربری یکتای گروه ذخیره شد.");return;
+   if((verify.data.username||null)!==(normalizedUsername||null))throw new Error("نام کاربری گروه در پایگاه‌داده تأیید نشد.");currentChannelMeta=verify.data;setChannelInfoEdit(false);await openChat(id);await openChannelInfo();note("نام، توضیحات و نام کاربری یکتای گروه ذخیره شد.");return;
   }
   const {data,error}=await sb.rpc("cyrus_save_channel_profile",{
    p_conversation_id:id,
@@ -1182,6 +1187,33 @@ async function saveChannelProfileNow(){
  }
 }
 window.cyrusSaveChannelProfileNow=saveChannelProfileNow;
+
+let groupUsernameCheckSequence=0,groupUsernameCheckTimer=null;
+function setGroupUsernameStatus(message,state=""){
+ const el=$("groupUsernameStatus");if(!el)return;
+ el.textContent=message;el.className="groupUsernameStatus"+(state?" "+state:"");
+}
+async function checkGroupUsernameAvailability(showChecking=true){
+ const input=$("channelInfoUsernameInput");
+ const value=(input?.value||"").trim().replace(/^@/,"").toLowerCase();
+ const seq=++groupUsernameCheckSequence;
+ if(!input||currentChannelMeta?.kind!=="group"){setGroupUsernameStatus("");return false;}
+ if(!value){setGroupUsernameStatus("برای گروه، شناسه یکتا الزامی است.","unavailable");return false;}
+ if(!/^[a-z0-9_]{3,32}$/.test(value)){setGroupUsernameStatus("شناسه باید ۳ تا ۳۲ نویسه و فقط شامل حروف انگلیسی، عدد یا زیرخط باشد.","unavailable");return false;}
+ if(showChecking)setGroupUsernameStatus("در حال بررسی آزاد بودن شناسه…","checking");
+ const {data,error}=await sb.rpc("cyrus_check_group_username_available",{p_username:value,p_conversation_id:currentChat});
+ if(seq!==groupUsernameCheckSequence)return false;
+ if(error){setGroupUsernameStatus("بررسی شناسه انجام نشد: "+(error.message||"خطای سرور"),"unavailable");return false;}
+ const available=data===true;
+ setGroupUsernameStatus(available?"این شناسه قابل استفاده است.":"این شناسه قبلاً ثبت شده؛ شناسه دیگری انتخاب کن.",available?"available":"unavailable");
+ return available;
+}
+$("channelInfoUsernameInput").addEventListener("input",()=>{
+ if(currentChannelMeta?.kind!=="group")return;
+ clearTimeout(groupUsernameCheckTimer);
+ setGroupUsernameStatus("برای بررسی، کمی صبر کن…","checking");
+ groupUsernameCheckTimer=setTimeout(()=>checkGroupUsernameAvailability(),350);
+});
 
 async function prepareChannelAvatarImage(file){
  if(!file||!file.type?.startsWith("image/"))throw new Error("فایل انتخاب‌شده تصویر معتبر نیست.");
