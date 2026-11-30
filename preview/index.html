@@ -282,7 +282,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let pendingRoomInvite=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null;
+let pendingRoomInvite=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null;
 const $=id=>document.getElementById(id);
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
 document.addEventListener("click",function(event){
@@ -348,6 +348,7 @@ async function startChat(otherId){
  await openChat(created.data.id);
 }
 async function openChat(id){
+ if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}
  currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
@@ -366,7 +367,7 @@ async function openChat(id){
  const isMember=!!mine.data;$("joinRoomBar").classList.toggle("hidden",isMember||kind==="direct");$("joinRoomNow").onclick=async()=>{let r;if(pendingRoomInvite?.room?.conversation_id===id){const src=pendingRoomInvite;r=src.type==="token"?await sb.rpc("cyrus_join_room_invite",{p_token:src.token}):await sb.rpc("cyrus_join_room_by_username",{p_username:src.username,p_is_private:src.is_private});}else{r=await sb.from("conversation_members").insert({conversation_id:id,user_id:user.id,role:"member"});}if(r.error&&r.error.code!=="23505"){note("عضویت ناموفق بود: "+r.error.message,true);return;}pendingRoomInvite=null;await refresh();await openChat(id);note("عضویت انجام شد.");};$("composer").classList.toggle("hidden",!canPost||!isMember);$("attachMedia").classList.toggle("hidden",kind!=="channel"||!canPost||!isMember);$("composerHint").textContent=canPost?"":"این کانال فقط برای انتشار مدیران است؛ امکان ارسال برای اعضا غیرفعال است.";
  $("messageText").placeholder=kind==="channel"?"انتشار اطلاع‌رسانی...":kind==="group"?"پیام برای اعضای گروه...":"پیامت را بنویس...";
  $("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
- if(mine.data){const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(error)throw error;await renderMessages(data||[],kind);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
+ if(mine.data){const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(error)throw error;await renderMessages(data||[],kind);if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
  if(chatChannel)await sb.removeChannel(chatChannel);
  const reloadRoom=async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(!r.error)await renderMessages(r.data||[],kind)};
  chatChannel=sb.channel("cyrus-chat-"+id)
@@ -434,7 +435,7 @@ $("chatList").onclick=async e=>{const item=e.target.closest("[data-chat]");if(!i
 $("searchBox").oninput=()=>{const q=$("searchBox").value.trim().toLowerCase();renderSearch(allPeople.filter(p=>(p.display_name||"").toLowerCase().includes(q)||(p.username||"").toLowerCase().includes(q)))};
 function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).join("")||'<p class="tag">نتیجه‌ای پیدا نشد.</p>'}
 $("searchResults").onclick=$("people").onclick;
-$("backChats").onclick=async()=>{if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");document.querySelector('nav button[data-tab="chats"]').classList.add("active");$("chats").classList.remove("hidden");await loadChats()};
+$("backChats").onclick=async()=>{if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("tabs").classList.remove("hidden");document.querySelector('nav button[data-tab="chats"]').classList.add("active");$("chats").classList.remove("hidden");await loadChats()};
 $("sendMessage").onclick=async()=>{
  const body=$("messageText").value.trim();
  if(!body||!currentChat||!user)return;
@@ -872,6 +873,18 @@ async function refreshPostViewCount(id){
  const card=document.querySelector('#messages .postCard[data-message="'+id+'"]');
  const label=card?.querySelector("[data-view-count]");
  if(label&&row)label.textContent=Number(row.view_count||0).toLocaleString("fa-IR");
+}
+async function refreshChannelPostViewCounts(){
+ if(currentChannelMeta?.kind!=="channel"||!currentChat)return;
+ const ids=[...document.querySelectorAll("#messages .postCard")].map(x=>x.dataset.message).filter(Boolean);
+ if(!ids.length)return;
+ const {data,error}=await sb.rpc("cyrus_get_channel_post_view_counts",{p_message_ids:ids});
+ if(error){console.error("Channel view polling failed",error);return}
+ const counts=Object.fromEntries((data||[]).map(x=>[x.message_id,Number(x.view_count)||0]));
+ document.querySelectorAll("#messages .postCard").forEach(card=>{
+  const label=card.querySelector("[data-view-count]");
+  if(label&&counts[card.dataset.message]!==undefined)label.textContent=counts[card.dataset.message].toLocaleString("fa-IR");
+ });
 }
 let postViewObserver=null,postViewTimers=new Map(),pendingPostViews=new Set();
 if("IntersectionObserver" in window){postViewObserver=new IntersectionObserver(entries=>{for(const entry of entries){const card=entry.target,id=card.dataset.message;if(!id||viewedPostIds.has(id)||pendingPostViews.has(id))continue;if(entry.isIntersecting&&entry.intersectionRatio>=0.55){if(postViewTimers.has(id))continue;const timer=setTimeout(async()=>{postViewTimers.delete(id);if(!card.isConnected||viewedPostIds.has(id)||pendingPostViews.has(id))return;pendingPostViews.add(id);try{const {error}=await sb.rpc("cyrus_record_channel_post_view",{p_message_id:id});if(error)throw error;viewedPostIds.add(id);postViewObserver.unobserve(card);await refreshPostViewCount(id);}catch(error){note("ثبت بازدید انجام نشد: "+(error.message||error),true);}finally{pendingPostViews.delete(id);}},1000);postViewTimers.set(id,timer);}else if(postViewTimers.has(id)){clearTimeout(postViewTimers.get(id));postViewTimers.delete(id);}}},{root:$("messages"),threshold:[0,0.55,1]});}
