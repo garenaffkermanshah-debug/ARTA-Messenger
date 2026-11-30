@@ -630,11 +630,47 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
 $("channelInfoCancelBtn").onclick=()=>{setChannelInfoEdit(false);$("channelInfoNameInput").value=currentChannelMeta?.title||"";$("channelInfoDescriptionInput").value=currentChannelMeta?.description||"";$("channelInfoUsernameInput").value=currentChannelMeta?.username||"";};$("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
 $("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 $("channelInfoSaveBtn").onclick=async()=>{
- const title=$("channelInfoNameInput").value.trim(),description=$("channelInfoDescriptionInput").value.trim(),username=$("channelInfoUsernameInput").value.trim();if(!title){note("نام کانال نمی‌تواند خالی باشد.",true);return;}
- const {error}=await sb.rpc("cyrus_update_channel_profile",{p_conversation_id:currentChat,p_title:title,p_description:description,p_is_private:!!currentChannelMeta.is_private,p_avatar_path:currentChannelMeta.avatar_path||null});
- if(error){note("ذخیره اطلاعات کانال ناموفق بود: "+error.message,true);return;}
- if(!currentChannelMeta.is_private){const {error:usernameError}=await sb.rpc("cyrus_update_channel_username",{p_conversation_id:currentChat,p_username:username});if(usernameError){note("اطلاعات ذخیره شد اما نام کاربری تغییر نکرد: "+usernameError.message,true);return;}}
- const id=currentChat;currentChannelMeta.title=title;currentChannelMeta.description=description;currentChannelMeta.username=currentChannelMeta.is_private?currentChannelMeta.username:username;setChannelInfoEdit(false);note("اطلاعات کانال ذخیره شد.");await openChat(id);await openChannelInfo();
+ const saveButton=$("channelInfoSaveBtn");
+ if(saveButton.disabled)return;
+ const id=currentChat;
+ const title=$("channelInfoNameInput").value.trim();
+ const description=$("channelInfoDescriptionInput").value.trim();
+ const username=$("channelInfoUsernameInput").value.trim();
+ if(!title){note("نام کانال نمی‌تواند خالی باشد.",true);return;}
+ if(title.length>80||description.length>500){note("نام کانال حداکثر ۸۰ و توضیحات حداکثر ۵۰۰ نویسه است.",true);return;}
+ saveButton.disabled=true;
+ const oldLabel=saveButton.textContent;
+ saveButton.textContent="در حال ذخیره...";
+ try{
+  const {data,error}=await sb.rpc("cyrus_save_channel_profile",{
+   p_conversation_id:id,
+   p_title:title,
+   p_description:description,
+   p_username:username
+  });
+  if(error)throw error;
+  if(!data||data.id!==id||data.title!==title||data.description!==description){
+   throw new Error("سرور اطلاعات ذخیره‌شده را تأیید نکرد.");
+  }
+  const verify=await sb.from("conversations")
+   .select("id,kind,title,description,is_private,username,avatar_path,created_by,created_at")
+   .eq("id",id).single();
+  if(verify.error)throw verify.error;
+  if(verify.data.title!==title||verify.data.description!==description||(!verify.data.is_private&&verify.data.username!==data.username)){
+   throw new Error("اطلاعات پس از ذخیره با داده‌های پایگاه‌داده مطابقت ندارد.");
+  }
+  currentChannelMeta=verify.data;
+  setChannelInfoEdit(false);
+  await openChat(id);
+  await openChannelInfo();
+  note("نام و توضیحات کانال با موفقیت در پایگاه‌داده ذخیره شد.");
+ }catch(error){
+  console.error("Channel profile save failed",error);
+  note("ذخیره اطلاعات کانال انجام نشد: "+(error?.message||"خطای نامشخص"),true);
+ }finally{
+  saveButton.disabled=false;
+  saveButton.textContent=oldLabel;
+ }
 };
 $("channelInfoAvatarFile").onchange=async()=>{
  const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
