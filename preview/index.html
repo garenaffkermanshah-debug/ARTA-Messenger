@@ -278,7 +278,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 .replyPreview span{font-size:12px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .replyPreview #cancelReply{position:absolute;left:7px;top:7px;width:27px;height:27px;border:0;border-radius:50%;background:#344958;color:#fff;font-size:19px;line-height:1;display:grid;place-items:center;padding:0}
 #chatView .messages .bubble,#chatView .messages .postCard{touch-action:pan-y}
-.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba} </style></head>
+.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba}.aboutCyrusMark{width:72px;height:72px;margin:18px auto 10px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#d9bd86,#795c2d);color:#15212b;font-size:42px;font-weight:bold;box-shadow:0 8px 24px #0005}.aboutCyrusTitle{text-align:center;color:#e8d2a7;margin:8px}.aboutCyrusText{text-align:center;color:#b9c8d1;font-size:12px;line-height:2;padding:0 14px 14px}.profileCameraButton{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:#d6b779;color:#17232d;border:3px solid #17232d;font-size:15px;box-shadow:0 3px 10px #0008;z-index:3}.profileCameraButton.hidden{display:none!important}.channelProfileAvatarWrap{overflow:visible}.channelProfileAvatarWrap #channelInfoAvatarImage,.channelProfileAvatarWrap #channelInfoAvatarFallback{border-radius:50%;overflow:hidden} </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
 <section id="auth" class="panel">
@@ -309,6 +309,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <div class="settingsRow settingsNav" data-settings-target="data"><span>داده‌ها و ذخیره‌سازی</span><b class="settingsNavIcon">💾 <i>‹</i></b></div>
 <div class="settingsRow settingsNav" data-settings-target="appearance"><span>تنظیمات ظاهری</span><b class="settingsNavIcon">🎨 <i>‹</i></b></div>
 <div class="settingsRow settingsNav" data-settings-target="stickers"><span>استیکر و ایموجی</span><b class="settingsNavIcon">😊 <i>‹</i></b></div>
+<div class="settingsRow settingsNav" data-settings-target="about"><span>درباره «کوروش»</span><b class="settingsNavIcon">🏛️ <i>‹</i></b></div>
 </details>
 <div class="settingsSubpage hidden" id="settingsPrivacy">
 <div class="settingsSubhead"><button type="button" class="secondary" data-settings-back>‹ بازگشت</button><h3>حریم خصوصی و امنیت</h3></div>
@@ -368,6 +369,10 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <div class="settingsRow"><span>پیشنهاد استیکر با ایموجی</span><input type="checkbox" data-pref="stickerSuggestions" checked></div>
 <div class="settingsRow"><span>ایموجی‌های اخیر</span><input type="checkbox" data-pref="recentEmoji" checked></div>
 </div>
+<div class="settingsSubpage hidden" id="settingsAbout">
+<div class="settingsSubhead"><button type="button" class="secondary" data-settings-back>‹ بازگشت</button><h3>درباره «کوروش»</h3></div>
+<div class="aboutCyrusMark">𐎤</div><h2 class="aboutCyrusTitle">کوروش · CYRUS</h2><p class="aboutCyrusText">کوروش، پیام‌رسانی برای ارتباط، گفتگو و ساختن جامعه‌ای امن و صمیمی است.</p><div class="settingsRow"><span>نام برنامه</span><b>CYRUS</b></div><div class="settingsRow"><span>نام فارسی</span><b>کوروش</b></div><p class="settingsHint">ساخته‌شده با احترام به فرهنگ، خرد و میراث کوروش بزرگ.</p>
+</div>
 <div class="settingsActions"><button id="refreshMain" class="secondary">↻ تازه‌سازی اطلاعات</button><button id="logoutMain" class="secondary">خروج از حساب</button></div>
 </section>
 <div id="deleteAccountOverlay" class="deleteAccountOverlay hidden" role="dialog" aria-modal="true"><div class="deleteAccountDialog"><h3>حذف دائمی حساب</h3><p>این کار قابل بازگشت نیست. برای تأیید، عبارت زیر را دقیقاً وارد کن:</p><b>حذف حساب من</b><input id="deleteAccountPhrase" autocomplete="off" placeholder="حذف حساب من"><div class="deleteAccountButtons"><button type="button" class="secondary" id="cancelDeleteAccount">انصراف</button><button type="button" class="dangerButton" id="confirmDeleteAccount" disabled>تأیید و حذف حساب</button></div><small id="deleteAccountStatus"></small></div></div>
@@ -377,7 +382,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <header class="channelProfileAppbar"><button id="closeChannelInfo" class="secondary" type="button" aria-label="بازگشت">‹</button><strong>پروفایل کانال</strong><button id="channelProfileGear" class="channelProfileGear hidden" type="button" aria-label="تنظیمات کانال" title="تنظیمات">⚙</button></header>
 <div class="channelProfileScroll" id="channelProfileScroll">
  <div class="rubikaProfileHero">
-  <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس کانال"></div>
+  <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس گفتگو"><button type="button" id="profileCameraButton" class="profileCameraButton hidden" aria-label="تغییر عکس پروفایل" title="تغییر عکس پروفایل">📷</button></div>
   <h2 id="channelInfoTitle">کانال</h2><div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div>
   <div class="rubikaProfileActions">
    <button type="button" data-profile-action="group"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><small>گفتگوی گروهی</small></button>
@@ -811,9 +816,8 @@ $("messageText").onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefa
 
 function settingsEmailRefresh(){const email=user?.email||"";["settingsEmail","settingsEmailReadonly","privacyEmailLabel"].forEach(id=>{const el=$(id);if(el){if(id==="settingsEmailReadonly")el.value=email;else el.textContent=email||"—"}});$("settingsDisplayName").textContent=profile?.display_name||"حساب کاربری"}
 function loadLocalSettings(){document.querySelectorAll("[data-pref]").forEach(el=>{const key="cyrus_pref_"+el.dataset.pref;let val=localStorage.getItem(key);if(val===null)return;if(el.type==="checkbox")el.checked=val==="true";else el.value=val;const label=document.querySelector('[data-range-value="'+el.dataset.pref+'"]');if(label)label.textContent=val})}
-function openSettingsPage(name){document.querySelectorAll(".settingsGroup").forEach(x=>x.classList.add("hidden"));document.querySelectorAll(".settingsSubpage").forEach(x=>x.classList.add("hidden"));$("settings"+name[0].toUpperCase()+name.slice(1)).classList.remove("hidden")}
-document.querySelectorAll("[data-settings-target]").forEach(el=>el.addEventListener("click",()=>openSettingsPage(el.dataset.settingsTarget)));
-document.querySelectorAll("[data-settings-back]").forEach(el=>el.addEventListener("click",()=>{document.querySelectorAll(".settingsSubpage").forEach(x=>x.classList.add("hidden"));document.querySelectorAll(".settingsGroup").forEach(x=>x.classList.remove("hidden"))}));
+function openSettingsPage(name){const allowed=["privacy","notifications","data","appearance","stickers","about"];if(!allowed.includes(name)){note("این بخش تنظیمات پیدا نشد.",true);return;}const target=$("settings"+name[0].toUpperCase()+name.slice(1));if(!target){note("صفحه تنظیمات بارگذاری نشد؛ صفحه را تازه‌سازی کن.",true);return;}document.querySelectorAll(".settingsGroup").forEach(x=>x.classList.add("hidden"));document.querySelectorAll(".settingsSubpage").forEach(x=>x.classList.add("hidden"));target.classList.remove("hidden");target.scrollIntoView({block:"start",behavior:"smooth"});}
+document.addEventListener("click",e=>{const nav=e.target.closest("[data-settings-target]");if(nav){e.preventDefault();e.stopPropagation();openSettingsPage(nav.dataset.settingsTarget);return;}const back=e.target.closest("[data-settings-back]");if(back){e.preventDefault();document.querySelectorAll(".settingsSubpage").forEach(x=>x.classList.add("hidden"));document.querySelectorAll(".settingsGroup").forEach(x=>x.classList.remove("hidden"));}});
 document.addEventListener("change",e=>{const el=e.target.closest("[data-pref]");if(!el)return;const val=el.type==="checkbox"?String(el.checked):el.value;localStorage.setItem("cyrus_pref_"+el.dataset.pref,val);const label=document.querySelector('[data-range-value="'+el.dataset.pref+'"]');if(label)label.textContent=val});
 document.addEventListener("input",e=>{const el=e.target.closest('[data-pref][type="range"]');if(el){const label=document.querySelector('[data-range-value="'+el.dataset.pref+'"]');if(label)label.textContent=el.value}});
 document.querySelectorAll("[data-theme-choice]").forEach(el=>el.addEventListener("click",()=>{document.querySelectorAll("[data-theme-choice]").forEach(x=>x.classList.toggle("active",x===el));localStorage.setItem("cyrus_theme",el.dataset.themeChoice)}));
@@ -1024,6 +1028,8 @@ async function openChannelInfo(){
  $("channelInfoUsername").parentElement.classList.toggle("hidden",false);
  $("channelInfoDescription").textContent=m.description||(isGroup?"برای این گروه توضیحی نوشته نشده است.":"برای این کانال هنوز توضیحی نوشته نشده است.");
  $("channelInfoRole").textContent=currentChannelRole==="owner"?"سازنده":currentChannelRole==="admin"?"مدیر":"عضو";
+ const canChangeRoomPhoto=isGroup?(currentChannelMeta?.created_by===user?.id||currentChannelRole==="owner"||currentChannelRole==="admin"):!!channelPermissions.canEditInfo;
+ $("profileCameraButton").classList.toggle("hidden",!canChangeRoomPhoto);
  $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"));
  $("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canManageInvites));
@@ -1114,6 +1120,7 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
 }));
 
 $("channelInfoChoosePhoto").onclick=()=>$("channelInfoAvatarFile").click();
+$("profileCameraButton").onclick=()=>{if(!$("profileCameraButton").classList.contains("hidden"))$("channelInfoAvatarFile").click();};
 $("channelInfoUsername").onclick=async()=>{const value=currentChannelMeta?.username;if(!value){note("این کانال هنوز نام کاربری ندارد.",true);return;}try{await navigator.clipboard.writeText("@"+value);note("نام کاربری کپی شد.");}catch(_){prompt("نام کاربری کانال","@"+value);}};
 async function saveChannelProfileNow(){
  if(!currentChat){
