@@ -658,11 +658,8 @@ $("authBtn").onclick=async()=>{
  const btn=$("authBtn");if(btn.disabled)return;btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
  try{
   const email=$("email").value.trim().toLowerCase();
-  const existing=await sb.auth.getSession();
-  if(existing.data?.session?.user){
-   user=existing.data.session.user;showApp();note("حساب از قبل تأیید شده؛ در حال بارگذاری...");
-   await ensureProfile();await refresh();await processInviteParam();return;
-  }
+  // Never treat a pre-existing session as proof of a new login action.
+  // The login button must only send an OTP or verify the exact pending OTP.
   if(!$("otpArea").classList.contains("hidden")){
    if(!pendingAuthEmail||email!==pendingAuthEmail)throw new Error("ایمیل تغییر کرده است؛ گزینه ویرایش ایمیل را بزن و دوباره کد بگیر.");
    const token=normalizeDigits($("otp").value.trim()).replace(/\s/g,"");
