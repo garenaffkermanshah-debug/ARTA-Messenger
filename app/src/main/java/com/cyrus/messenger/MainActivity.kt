@@ -35,7 +35,6 @@ import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.auth.OtpType
 import io.github.jan.supabase.auth.providers.builtin.OTP
 import io.github.jan.supabase.postgrest.postgrest
-import io.github.jan.supabase.postgrest.query.filter.eq
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
@@ -65,7 +64,6 @@ private enum class MainTab(val label: String) {
 @Serializable
 private data class ProfileRow(
     val id: String,
-    val email: String? = null,
     val username: String? = null,
     @SerialName("display_name") val displayName: String = "",
     @SerialName("avatar_url") val avatarUrl: String? = null,
@@ -103,7 +101,7 @@ private object CyrusRepository {
             .replace(Regex("[^a-z0-9_]"), "_").take(22).ifBlank { "cyrus" }
         val suffix = user.id.replace("-", "").take(6)
         db["profiles"].upsert(ProfileRow(
-            id = user.id, email = email, username = safeName + "_" + suffix,
+            id = user.id, username = safeName + "_" + suffix,
             displayName = email.substringBefore("@")
         )) { onConflict = "id" }
     }
