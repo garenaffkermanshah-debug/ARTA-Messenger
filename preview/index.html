@@ -251,23 +251,6 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 </section>
 <section id="invitePreviewOverlay" class="channelInfoOverlay hidden" role="dialog" aria-modal="true"><div class="channelInfoSheet" style="padding:20px"><div class="channelInfoTop"><strong>دعوت به گفتگو</strong><button id="closeInvitePreview" class="secondary" type="button">✕</button></div><div style="display:flex;align-items:center;gap:14px;padding:12px 0"><div id="invitePreviewAvatar" class="channelInfoAvatar">ک</div><div><h2 id="invitePreviewTitle" style="margin:0 0 6px;font-size:18px">کانال</h2><small id="invitePreviewKind" style="color:#aab8c3"></small></div></div><p id="invitePreviewDescription" class="channelInfoDescription"></p><button id="confirmInviteJoin" type="button" style="width:100%;margin-top:16px;background:#238b57;color:white">پیوستن</button></div></section><section id="postStatsOverlay" class="statsOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="postStatsTitle"><div class="statsSheet"><div class="statsTop"><h3 id="postStatsTitle">آمار پست</h3><button id="closePostStats" class="statsClose" type="button">بستن ✕</button></div><p id="postStatsSubtitle" class="statsSub">آمار ثبت‌شده از فعالیت واقعی اعضای کانال</p><div id="postStatsContent" class="statsGrid"><div class="statsLoading">در حال دریافت آمار...</div></div><div class="statsFoot">بازدید فقط برای حساب‌های واردشده و اعضای کانال ثبت می‌شود. هر عضو برای هر پست فقط یک‌بار در تمام مدت شمرده می‌شود.</div></div></section></main>
 <script>
-document.addEventListener("click",function(event){
- const button=event.target&&event.target.closest?event.target.closest("#channelInfoSaveBtn"):null;
- if(!button)return;
- event.preventDefault();
- event.stopImmediatePropagation();
- const notice=document.getElementById("notice");
- const show=(message)=>{if(notice){notice.textContent=message;notice.className="error";}};
- show("دکمه ذخیره دریافت شد؛ در حال اجرای ذخیره‌سازی...");
- try{
-  if(typeof saveChannelProfileNow!=="function") throw new Error("تابع ذخیره‌سازی در صفحه بارگذاری نشده است.");
-  const result=saveChannelProfileNow();
-  if(result&&typeof result.catch==="function")result.catch(error=>{console.error("Channel save event failed",error);show("خطای اجرای ذخیره‌سازی: "+(error?.message||"نامشخص"));});
- }catch(error){
-  console.error("Channel save click failed",error);
-  show("خطای اجرای دکمه ذخیره: "+(error?.message||"نامشخص"));
- }
-},true);
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
@@ -695,6 +678,24 @@ async function saveChannelProfileNow(){
   saveButton.textContent=oldLabel;
  }
 }
+window.cyrusSaveChannelProfileNow=saveChannelProfileNow;
+$("channelInfoSaveBtn").onclick=async function(event){
+ event.preventDefault();
+ const button=this;
+ button.disabled=true;
+ const original=button.textContent;
+ button.textContent="در حال ذخیره...";
+ note("کلیک ذخیره دریافت شد؛ در حال بررسی اطلاعات...");
+ try{
+  await saveChannelProfileNow();
+ }catch(error){
+  console.error("Direct channel save click failed",error);
+  note("خطای ذخیره‌سازی: "+(error?.message||"نامشخص"),true);
+ }finally{
+  button.disabled=false;
+  button.textContent=original;
+ }
+};
 $("channelInfoAvatarFile").onchange=async()=>{
  const file=$("channelInfoAvatarFile").files?.[0];if(!file)return;
  if(!["image/jpeg","image/png","image/webp"].includes(file.type)){note("فقط تصویر JPG، PNG یا WEBP مجاز است.",true);$("channelInfoAvatarFile").value="";return;}
