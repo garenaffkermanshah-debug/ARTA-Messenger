@@ -458,14 +458,21 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <script>
 const SUPABASE_URL="https://sarngxtkibkfxbchymvo.supabase.co";
 const SUPABASE_KEY="sb_publishable_-n_aBY0Z39zQoczGoTTiqg_EAcQuk7q";
-// Keep the same browser session across preview deployments and page reloads.
+// Keep one stable Supabase auth key across every preview deployment.
+// Migrate sessions saved by the older default Supabase key or the previous CYRUS key.
+const cyrusAuthStorageKey="cyrus-auth-session";
+const supabaseAuthStorageKey="sb-sarngxtkibkfxbchymvo-auth-token";
+try{
+ const currentAuth=window.localStorage.getItem(supabaseAuthStorageKey);
+ const legacyAuth=window.localStorage.getItem(cyrusAuthStorageKey);
+ if(!currentAuth&&legacyAuth)window.localStorage.setItem(supabaseAuthStorageKey,legacyAuth);
+}catch(storageMigrationError){console.warn("CYRUS auth storage migration failed",storageMigrationError);}
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
  auth:{
   persistSession:true,
   autoRefreshToken:true,
   detectSessionInUrl:true,
-  storage:window.localStorage,
-  storageKey:"cyrus-auth-session"
+  storage:window.localStorage
  }
 });
 let pendingRoomInvite=null,pendingAuthEmail="";let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
