@@ -66,7 +66,7 @@ async function loadChats(){
  const m=await sb.from("conversation_members").select("conversation_id").eq("user_id",user.id);
  if(m.error)throw m.error;const ids=[...new Set((m.data||[]).map(x=>x.conversation_id))];
  if(!ids.length){$("chatList").innerHTML="<h3>گفتگوها</h3><p class='tag'>هنوز گفتگویی نداری. از بخش یاران یک نفر را انتخاب کن.</p>";return}
- const c=await sb.from("conversations").select("id,kind,title,last_message_at").in("id",ids).order("last_message_at",{ascending:false});
+ const c=await sb.from("conversations").select("id,kind,title,last_message_at,created_at").in("id",ids).order("last_message_at",{ascending:false});
  if(c.error)throw c.error;
  $("chatList").innerHTML=c.data.map(x=>{const k=x.kind==="group"?"گروه":x.kind==="channel"?"کانال":"شخصی";const icon=x.kind==="group"?"👥":x.kind==="channel"?"▣":"●";const sub=x.kind==="group"?"گفتگوی گروهی · اعضا می‌توانند گفتگو کنند":x.kind==="channel"?"کانال · پیام‌های منتشرشده":"گفتگوی دونفره";return '<div class="chatCard" data-chat="'+x.id+'"><div class="chatAvatar">'+icon+'</div><div class="chatMeta"><b>'+escapeHtml(x.title||(x.kind==="direct"?"گفتگوی شخصی":k))+'</b><small>'+sub+' · '+new Date(x.last_message_at||x.created_at).toLocaleString("fa-IR")+'</small></div><span class="kindTag">'+k+'</span></div>'}).join("")||'<div class="emptyState"><div class="bigIcon">✉</div>هنوز گفتگویی نداری.<br>از یاران یک نفر را انتخاب کن یا گروه و کانال بساز.</div>';
 }
