@@ -797,7 +797,7 @@ async function openChannelInfo(){
  $("channelInfoRole").textContent=currentChannelRole==="owner"?"سازنده":currentChannelRole==="admin"?"مدیر":"عضو";
  $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"));
- $("channelInfoManageInvitesBtn").classList.toggle("hidden",isGroup||!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageInvites));
+ $("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canManageInvites));
  $("channelInfoManagement").querySelectorAll(".rubikaSettingRow").forEach(x=>x.classList.toggle("hidden",isGroup&&["rubikaChannelType","rubikaSignMessages","rubikaReactionsEnabled"].includes(x.id)));
  $("channelInfoManagement").querySelectorAll(".rubikaEditSection").forEach((x,i)=>{if(isGroup&&i===1)x.classList.add("hidden");else x.classList.remove("hidden")});
  $("channelInfoNameInput").placeholder=isGroup?"نام گروه":"نام کانال";
