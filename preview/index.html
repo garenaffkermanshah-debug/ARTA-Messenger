@@ -143,16 +143,14 @@ init();
 
 async function cyrusCreateRoom(kind){
  const title=prompt(kind==="group"?"نام گروه:":"نام کانال:");if(!title||!title.trim())return;
- // Read the current authenticated identity directly from Supabase before the RLS-protected insert.
- const auth=await sb.auth.getUser();
- if(auth.error||!auth.data.user){note("نشست ورود معتبر نیست؛ خارج شو و دوباره وارد شو.",true);return}
- user=auth.data.user;
- const creatorId=user.id;
- const r=await sb.from("conversations").insert({kind,title:title.trim(),created_by:creatorId}).select("id").single();
- if(r.error){note("ساخت گفتگو ناموفق بود: "+r.error.message+" (شناسه ورود: "+creatorId+")",true);return}
- const m=await sb.from("conversation_members").insert({conversation_id:r.data.id,user_id:creatorId,role:"owner"});
- if(m.error){note("گفتگو ساخته شد اما افزودن سازنده به اعضا ناموفق بود: "+m.error.message,true);return}
- await refresh();await openChat(r.data.id);note("گفتگو ساخته شد.");
+ const auth=await sb.auth.getSession();
+ if(auth.error||!auth.data.session){note("نشست ورود معتبر نیست؛ خارج شو و دوباره وارد شو.",true);return}
+ user=auth.data.session.user;
+ const r=await sb.rpc("create_cyrus_room",{p_kind:kind,p_title:title.trim()});
+ if(r.error){note("ساخت گفتگو ناموفق بود: "+r.error.message,true);return}
+ const roomId=r.data;
+ try{await refresh();await openChat(roomId);note(kind==="group"?"گروه ساخته شد.":"کانال ساخته شد.");}
+ catch(e){note("گفتگو ساخته شد، اما باز کردن آن خطا داد: "+(e.message||e),true);}
 }
 $("newGroup").onclick=()=>cyrusCreateRoom("group");
 $("newChannel").onclick=()=>cyrusCreateRoom("channel");
