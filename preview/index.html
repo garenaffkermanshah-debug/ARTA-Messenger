@@ -141,7 +141,7 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 .rubikaProfileHero .channelProfileAvatarWrap{width:92px;height:92px;margin:0 auto 12px;border:0;border-radius:50%;background:linear-gradient(145deg,#b79bff,#7152d6)}
 .rubikaProfileHero .channelProfileAvatarFallback{color:#fff;font-size:34px}
 .rubikaProfileHero h2{font-size:18px;margin:0 0 4px}.rubikaProfileHero .channelProfileBadges{margin-top:5px}.rubikaProfileHero .channelProfileUsername{font-size:11px;color:#9eafbc;margin-top:5px;direction:ltr}
-.rubikaProfileActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px -3px 0}
+.channelProfileInfoCards{display:grid;grid-template-columns:1fr;gap:10px;padding:0 16px 14px}.channelProfileInfoCard{background:var(--card,#18232d);border:1px solid var(--line,#293844);border-radius:13px;padding:12px 14px;min-width:0;text-align:right}.channelProfileInfoCard>span{display:block;color:var(--muted,#9aabb8);font-size:12px;margin-bottom:6px}.channelProfileInfoCard>b{display:block;direction:ltr;text-align:right;overflow-wrap:anywhere;font-size:14px}.channelProfileInfoCard p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;font-size:14px}.channelProfileInfoCard .channelProfileUsername{padding:0;background:none;border:0}.rubikaProfileActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px -3px 0}
 .rubikaProfileActions button{min-width:0;min-height:56px;padding:8px 3px;border-radius:9px;background:#304353;color:#edf3f7;font-size:18px;display:grid;place-items:center;gap:4px}
 .rubikaProfileActions button small{font-size:9px;white-space:nowrap;font-weight:400}.rubikaProfileActions svg,.rubikaProfileRow svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.rubikaProfileRow>span{display:grid;place-items:center}.rubikaToggleRow .rubikaStatePill{min-width:62px;padding:7px 10px;border-radius:20px;background:#303b45;color:#aab7c0;text-align:center;font-size:11px;font-weight:bold}.rubikaToggleRow.is-on .rubikaStatePill{background:#167a49;color:#fff}.rubikaToggleRow{cursor:pointer}.rubikaPhotoLine{position:relative}
 .rubikaProfileRows{background:#202d38;margin-top:10px}
@@ -195,12 +195,15 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
  <div class="rubikaProfileHero">
   <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس کانال"></div>
   <h2 id="channelInfoTitle">کانال</h2><div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div>
-  <div class="channelProfileUsername" id="channelInfoUsername">@username</div>
   <div class="rubikaProfileActions">
    <button type="button" data-profile-action="group"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><small>گفتگوی گروهی</small></button>
    <button type="button" data-profile-action="mute"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><small>بی‌صدا کردن</small></button>
    <button type="button" data-profile-action="share"><svg viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m9 11 6-5M9 13l6 5"/></svg><small>به اشتراک‌گذاری</small></button>
-   <button type="button" data-profile-action="leave"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/></svg><small>ترک کردن</small></button>
+   <button type="button" data-profile-action="leave"><svg viewBox="0 0 24 24"><path d="M10 4H4v16h6M14 8l4 4-4 4M8 12h10"/></svg><small>ترک کانال</small></button>
+  </div>
+  <div class="channelProfileInfoCards">
+   <div class="channelProfileInfoCard"><span>نام کاربری</span><b class="channelProfileUsername" id="channelInfoUsername">@username</b></div>
+   <div class="channelProfileInfoCard"><span>توضیحات</span><p id="channelInfoDescription" class="channelProfileDescription"></p></div>
   </div>
  </div>
  <div class="rubikaProfileRows">
@@ -213,10 +216,9 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
  </div>
  <div id="rubikaProfileTabContent" class="rubikaProfileTabContent"><p>رسانه‌ها و فایل‌های کانال اینجا نمایش داده می‌شوند.</p></div>
  <div class="rubikaProfileDetails">
-  <p id="channelInfoDescription" class="channelProfileDescription"></p>
   <div class="channelProfileLinkRow"><div id="channelInfoLinkValue" class="channelProfileLinkValue">در حال دریافت لینک...</div><button id="channelInfoCopyLinkBtn" class="secondary" type="button">کپی</button></div>
   <div class="channelProfileLinkActions"><button id="channelInfoShareBtn" class="secondary" type="button">اشتراک‌گذاری لینک</button><button id="channelInfoCreateInviteBtn" class="hidden" type="button">ساخت لینک دعوت</button></div><small id="channelInfoLinkNote" class="channelProfileHint"></small>
-  <button id="channelInfoMembersToggle" class="secondary" type="button">مشاهده اعضا</button><div id="channelInfoMembers" class="channelProfileMembers hidden"></div>
+  <div id="channelInfoMembers" class="channelProfileMembers hidden"></div>
  </div>
 </div>
 <div id="channelManagementScreen" class="channelManagementScreen hidden">
@@ -597,14 +599,14 @@ async function openChannelInfo(){
 
  $("channelManagementScreen").dataset.manager=(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"1":"0";
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageAdmins||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageInvites));
- $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");setChannelInfoEdit(false);
+ $("channelInfoMembers").classList.add("hidden");setChannelInfoEdit(false);
  ["channelInfoMembersManagePanel","channelInfoInvitesPanel"].forEach(x=>$(x).classList.add("hidden"));
  await renderChannelAvatar(m.avatar_path,m.title);await refreshChannelProfileInvite();$("channelInfoOverlay").classList.remove("hidden");
 }
 $("channelHeadAvatar").onclick=openChannelInfo;$("chatTitle").onclick=openChannelInfo;$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
 $("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>$("channelManagementBack").click();
 $("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelInfoMembersManagePanel");$("channelInfoManageInvitesBtn").onclick=()=>toggleChannelProfilePanel("channelInfoInvitesPanel");
-$("channelInfoMembersToggle").onclick=async()=>{const box=$("channelInfoMembers"),on=box.classList.contains("hidden");box.classList.toggle("hidden",!on);$("channelInfoMembersToggle").textContent=on?"بستن فهرست":"مشاهده اعضا";if(on)await loadChannelInfoMembers();};
+
 $("rubikaChannelType").onclick=async()=>{if(currentChannelMeta?.created_by!==user?.id&&currentChannelRole!=="admin"&&!channelPermissions.canEditInfo){note("فقط سازنده یا مدیر دارای مجوز می‌تواند نوع کانال را تغییر دهد.",true);return;}const next=!currentChannelMeta.is_private;let chosen=null;if(!next){chosen=prompt("نام کاربری عمومی کانال را انتخاب کن (۴ تا ۳۰ حرف انگلیسی، عدد یا زیرخط):",currentChannelMeta.username||"");if(chosen===null)return;chosen=chosen.trim().replace(/^@/,"");if(!/^[a-z][a-z0-9_]{3,29}$/i.test(chosen)){note("نام کاربری معتبر نیست؛ با حرف انگلیسی شروع شود و ۴ تا ۳۰ نویسه باشد.",true);return;}}const {data,error}=await sb.rpc("cyrus_set_channel_visibility",{p_conversation_id:currentChat,p_is_private:next,p_username:chosen});if(error){note("تغییر نوع کانال انجام نشد: "+error.message,true);return;}currentChannelMeta.is_private=next;currentChannelMeta.username=data;$("rubikaChannelTypeValue").textContent=next?"خصوصی":"عمومی";$("channelInfoSubtitle").textContent=next?"خصوصی":"عمومی";$("channelInfoUsername").textContent=next?"کانال خصوصی":"@"+data;$("channelInfoUsernameInput").value=next?"":data;$("channelInfoUsernameInput").classList.toggle("hidden",next);$("channelInfoUsernameLabel").classList.toggle("hidden",next);await refreshChannelProfileInvite();note(next?"کانال خصوصی شد و شناسه دعوت اختصاصی ساخته شد.":"کانال عمومی شد و نام کاربری ثبت شد.");};
 async function toggleChannelPreference(id,key){const el=$(id),next=el.dataset.enabled!=="1";const sign=key==="sign"?next:!!currentChannelMeta.sign_messages,reactions=key==="reactions"?next:currentChannelMeta.reactions_enabled!==false;const {error}=await sb.rpc("cyrus_update_channel_preferences",{p_conversation_id:currentChat,p_sign_messages:sign,p_reactions_enabled:reactions,p_is_private:!!currentChannelMeta.is_private});if(error){note("ذخیره تنظیمات ناموفق بود: "+error.message,true);return;}currentChannelMeta.sign_messages=sign;currentChannelMeta.reactions_enabled=reactions;setChannelToggle(id,next);note("تنظیمات ذخیره شد.");}
 $("rubikaSignMessages").onclick=()=>toggleChannelPreference("rubikaSignMessages","sign");$("rubikaReactionsEnabled").onclick=()=>toggleChannelPreference("rubikaReactionsEnabled","reactions");
