@@ -1,0 +1,47 @@
+name: Deploy CYRUS online test
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'preview/**'
+      - '.github/workflows/deploy-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Inject public Supabase configuration
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          p='preview/index.html'
+          s=open(p,encoding='utf-8').read()
+          s=s.replace('__SUPABASE_URL__',os.environ['SUPABASE_URL'])
+          s=s.replace('__SUPABASE_KEY__',os.environ['SUPABASE_KEY'])
+          if '__SUPABASE_' in s: raise SystemExit('Supabase config placeholders remain')
+          open(p,'w',encoding='utf-8').write(s)
+          PY
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
