@@ -43,7 +43,7 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav b
 const SUPABASE_URL="__SUPABASE_URL__";
 const SUPABASE_KEY="__SUPABASE_KEY__";
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[];
+let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={};
 const $=id=>document.getElementById(id);
 function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":""}
 function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
@@ -53,9 +53,9 @@ function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replac
 async function ensureProfile(){
  const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",user.id).maybeSingle();
  if(error)throw error;
- if(data){profile=data;return}
+ if(data){profile=data;$("displayName").value=data.display_name||"";$("username").value=data.username||"";$("bio").value=data.bio||"";return}
  const p={id:user.id,username:usernameFrom(user.email,user.id),display_name:user.email.split("@")[0],bio:""};
- const res=await sb.from("profiles").insert(p).select().single();if(res.error)throw res.error;profile=res.data;
+ const res=await sb.from("profiles").insert(p).select().single();if(res.error)throw res.error;profile=res.data;$("displayName").value=profile.display_name||"";$("username").value=profile.username||"";$("bio").value=profile.bio||"";
 }
 async function loadPeople(){
  const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").neq("id",user.id).order("display_name").limit(200);
@@ -89,7 +89,7 @@ async function openChat(id){
  chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)renderMessages(r.data||[])}).subscribe();
 }
 function renderMessages(rows){$("messages").innerHTML=rows.map(m=>'<div class="bubble '+(m.sender_id===user.id?"mine":"")+'">'+escapeHtml(m.body)+'<div class="tag">'+new Date(m.created_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"})+'</div></div>').join("");$("messages").scrollTop=$("messages").scrollHeight}
-async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();await Promise.all([loadPeople(),loadChats()]);note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
+async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
 $("authBtn").onclick=async()=>{note("");try{if(!$("otpArea").classList.contains("hidden")){const {data,error}=await sb.auth.verifyOtp({email:$("email").value.trim(),token:$("otp").value.trim(),type:"email"});if(error)throw error;user=data.user;await ensureProfile();showApp();await refresh()}else{const {error}=await sb.auth.signInWithOtp({email:$("email").value.trim(),options:{shouldCreateUser:true}});if(error)throw error;$("otpArea").classList.remove("hidden");$("editEmail").classList.remove("hidden");$("authTitle").textContent="کد ورود را وارد کن";$("authBtn").textContent="تأیید کد و ورود";note("کد ورود به ایمیل ارسال شد.")}}catch(e){note(e.message,true)}};
 $("editEmail").onclick=()=>{$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("otp").value=""};
 $("logout").onclick=async()=>{if(chatChannel)await sb.removeChannel(chatChannel);await sb.auth.signOut();user=null;showAuth()};
