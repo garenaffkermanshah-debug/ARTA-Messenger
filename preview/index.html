@@ -17,7 +17,7 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav b
 .item{padding:14px;border-bottom:1px solid var(--line);cursor:pointer}.item:last-child{border:0}.item b{display:block}.item small{color:var(--muted)}
 #notice{color:var(--gold);min-height:24px;white-space:pre-wrap;font-size:13px}.error{color:var(--red)!important}
 .messages{height:48vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:8px}.bubble{max-width:82%;background:#242b35;border-radius:14px;padding:10px 13px;align-self:flex-start;overflow-wrap:anywhere}.bubble.mine{background:#493b27;align-self:flex-end}
-.tag{color:var(--muted);font-size:12px}.footer{text-align:center;color:#6f7784;font-size:11px;padding:20px}
+.tag{color:var(--muted);font-size:12px}.toolbar{display:flex;gap:8px;flex-wrap:wrap}.toolbar button{font-size:12px;padding:10px}.footer{text-align:center;color:#6f7784;font-size:11px;padding:20px}
 @media(max-width:600px){.wrap{padding:12px}.brand h1{font-size:32px}nav button{padding:10px 3px;font-size:12px}.panel{padding:13px}}
 </style></head>
 <body><main class="wrap">
@@ -31,12 +31,13 @@ nav{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}nav b
 <section id="app" class="hidden">
 <div class="panel row"><div><b>حساب CYRUS</b><div id="account" class="tag"></div></div><button id="refresh" class="secondary">تازه‌سازی</button><button id="logout" class="secondary">خروج</button></div>
 <nav id="tabs"><button data-tab="chats" class="active">گفتگوها</button><button data-tab="people">یاران</button><button data-tab="search">جستجو</button><button data-tab="settings">تنظیمات</button></nav>
+<div id="communityTools" class="panel toolbar"><button id="newGroup">ساخت گروه</button><button id="newChannel" class="secondary">ساخت کانال</button></div>
 <div id="notice"></div>
 <section id="chats" class="panel tab"></section>
 <section id="people" class="panel tab hidden"></section>
 <section id="search" class="panel tab hidden"><h3>جستجوی کاربران</h3><input id="searchBox" placeholder="نام یا نام کاربری را بنویس"><div id="searchResults"></div></section>
 <section id="settings" class="panel tab hidden"><h3>تنظیمات حساب</h3><label>نام نمایشی</label><input id="displayName" maxlength="50"><label>نام کاربری</label><input id="username" maxlength="30"><label>درباره من</label><textarea id="bio" rows="3" maxlength="160"></textarea><button id="saveProfile">ذخیره تغییرات</button><p class="tag">تنظیمات قابل‌تغییر از سرور در این بخش آزمایش می‌شوند.</p></section>
-<section id="chatView" class="panel hidden"><div class="row"><h3 id="chatTitle">گفتگو</h3><button id="backChats" class="secondary">بازگشت</button></div><div id="messages" class="messages"></div><div class="row"><input id="messageText" placeholder="پیامت را بنویس"><button id="sendMessage">ارسال</button></div></section>
+<section id="chatView" class="panel hidden"><div class="row"><h3 id="chatTitle">گفتگو</h3><button id="backChats" class="secondary">بازگشت</button></div><input id="messageSearch" placeholder="جستجو در پیام‌ها"><div id="messages" class="messages"></div><div class="row"><input id="messageText" placeholder="پیامت را بنویس"><button id="sendMessage">ارسال</button></div></section>
 </section><div class="footer">CYRUS · این محیط برای آزمایش آنلاین سرویس‌هاست؛ جایگزین APK اندروید نیست.</div>
 </main>
 <script>
@@ -139,4 +140,37 @@ $("messageText").onkeydown=e=>{if(e.key==="Enter")$("sendMessage").click()};
 $("saveProfile").onclick=async()=>{const p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();if(error){note(error.message,true);return}profile=data;note("پروفایل ذخیره شد.")};
 async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
 init();
+
+async function cyrusCreateRoom(kind){
+ const title=prompt(kind==="group"?"نام گروه:":"نام کانال:");if(!title||!title.trim())return;
+ const r=await sb.from("conversations").insert({kind,title:title.trim(),created_by:user.id}).select("id").single();
+ if(r.error){note(r.error.message,true);return}
+ const m=await sb.from("conversation_members").insert({conversation_id:r.data.id,user_id:user.id,role:"owner"});
+ if(m.error){note("ساخت انجام شد اما عضویت مدیر خطا خورد: "+m.error.message,true);return}
+ await refresh();await openChat(r.data.id);note("گفتگو ساخته شد.");
+}
+$("newGroup").onclick=()=>cyrusCreateRoom("group");
+$("newChannel").onclick=()=>cyrusCreateRoom("channel");
+$("addMember").onclick=async()=>{
+ if(!currentChat){note("ابتدا یک گفتگو باز کن.",true);return}
+ const title=prompt("نام کاربری دقیق فرد:");if(!title)return;
+ const p=await sb.from("profiles").select("id,username").eq("username",title.trim()).maybeSingle();
+ if(p.error||!p.data){note("کاربر پیدا نشد.",true);return}
+ const m=await sb.from("conversation_members").insert({conversation_id:currentChat,user_id:p.data.id,role:"member"});
+ if(m.error){note(m.error.message,true);return}note("عضو اضافه شد.");
+};
+$("chatInfo").onclick=async()=>{
+ if(!currentChat)return;
+ const c=await sb.from("conversations").select("id,kind,title,created_by").eq("id",currentChat).single();
+ const m=await sb.from("conversation_members").select("user_id,role").eq("conversation_id",currentChat);
+ if(c.error||m.error){note((c.error||m.error).message,true);return}
+ const ids=m.data.map(x=>x.user_id);
+ const p=await sb.from("profiles").select("id,display_name,username").in("id",ids);
+ alert("عنوان: "+(c.data.title||"گفتگوی شخصی")+"\nنوع: "+c.data.kind+"\nتعداد اعضا: "+ids.length+"\n"+(p.data||[]).map(x=>x.display_name||x.username).join("، "));
+};
+$("messageSearch").oninput=()=>{
+ const q=$("messageSearch").value.trim().toLowerCase();
+ document.querySelectorAll("#messages .bubble").forEach(el=>el.style.display=el.textContent.toLowerCase().includes(q)?"":"none");
+};
+
 </script></body></html>
