@@ -744,13 +744,23 @@ function toggleChannelProfilePanel(id){
 }
 function channelInviteUrl(token){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("invite",token);return u.toString();}function publicChannelUrl(username){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("public",username);return u.toString();}function privateChannelUrl(username){const u=new URL(location.href);u.search="";u.hash="";u.searchParams.set("private",username);return u.toString();}
 async function refreshChannelProfileInvite(){
- const {data,error}=await sb.rpc("cyrus_get_channel_profile_invite",{p_conversation_id:currentChat});
+ const isGroup=currentChannelMeta?.kind==="group";
+ const rpc=isGroup?"cyrus_get_room_profile_invite":"cyrus_get_channel_profile_invite";
+ const {data,error}=await sb.rpc(rpc,{p_conversation_id:currentChat});
  if(error){$("channelInfoLinkValue").textContent="دریافت لینک ناموفق بود";$("channelInfoLinkNote").textContent=error.message;channelProfileInviteLink="";return;}
- const x=Array.isArray(data)?data[0]:data;channelProfileInviteLink=currentChannelMeta?.is_private?(currentChannelMeta?.username?privateChannelUrl(currentChannelMeta.username):""):(currentChannelMeta?.username?publicChannelUrl(currentChannelMeta.username):"");
+ let x=Array.isArray(data)?data[0]:data;
+ const canRotate=isGroup?(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel):channelPermissions.canManageInvites;
+ if(isGroup&&!x&&canRotate){
+  const created=await sb.rpc("cyrus_rotate_group_invite",{p_conversation_id:currentChat});
+  if(created.error){$("channelInfoLinkNote").textContent=created.error.message;channelProfileInviteLink="";return;}
+  x=Array.isArray(created.data)?created.data[0]:created.data;
+ }
+ channelProfileInviteLink=isGroup?(x?.token?channelInviteUrl(x.token):""):(currentChannelMeta?.is_private?(currentChannelMeta?.username?privateChannelUrl(currentChannelMeta.username):""):(currentChannelMeta?.username?publicChannelUrl(currentChannelMeta.username):""));
  $("channelInfoLinkValue").textContent=channelProfileInviteLink||"هنوز لینک فعالی وجود ندارد";
  $("channelInfoCopyLinkBtn").classList.toggle("hidden",!channelProfileInviteLink);$("channelInfoShareBtn").classList.toggle("hidden",!channelProfileInviteLink);
- $("channelInfoCreateInviteBtn").classList.toggle("hidden",!channelPermissions.canManageInvites||!!channelProfileInviteLink);
- $("channelInfoLinkNote").textContent=channelProfileInviteLink?(currentChannelMeta?.is_private?"این لینک خصوصی است؛ آن را فقط با افراد موردنظر به اشتراک بگذار.":"این لینک برای پیوستن به کانال قابل‌استفاده است."):(currentChannelMeta?.is_private&&!channelPermissions.canManageInvites?"در کانال خصوصی، لینک دعوت فقط برای مدیران دارای مجوز نمایش داده می‌شود.":channelPermissions.canManageInvites?"برای ساخت لینک دعوت از دکمه زیر استفاده کن.":"مدیر کانال هنوز لینک دعوتی نساخته است.");
+ $("channelInfoCreateInviteBtn").classList.toggle("hidden",!canRotate||!!channelProfileInviteLink);
+ $("channelInfoCreateInvitePanelBtn").textContent=isGroup?"تعویض لینک":"＋ ساخت لینک جدید";
+ $("channelInfoLinkNote").textContent=isGroup?(channelProfileInviteLink?"این لینک خصوصی گروه است؛ با تعویض آن، لینک قبلی فوراً از اعتبار می‌افتد.":canRotate?"برای گروه هنوز لینک دعوت فعالی وجود ندارد.":"لینک دعوت گروه در دسترس مدیران است."):(channelProfileInviteLink?(currentChannelMeta?.is_private?"این لینک خصوصی است؛ آن را فقط با افراد موردنظر به اشتراک بگذار.":"این لینک برای پیوستن به کانال قابل‌استفاده است."):"برای ساخت لینک دعوت از بخش مدیریت استفاده کن.");
 }
 async function loadChannelInviteHistory(){
  const box=$("channelInfoInviteHistory");box.innerHTML='<p class="tag">در حال دریافت لینک‌ها...</p>';
@@ -759,9 +769,12 @@ async function loadChannelInviteHistory(){
  box.innerHTML=(r.data||[]).map(x=>'<div class="inviteRow"><span>'+escapeHtml(x.token)+' · '+(x.revoked_at?'لغوشده':x.expires_at?new Date(x.expires_at).toLocaleString("fa-IR"):"بدون انقضا")+' · '+x.uses_count+"/"+(x.max_uses||"∞")+'</span>'+(!x.revoked_at?'<button class="secondary" data-revoke-invite="'+x.id+'">لغو</button><button class="secondary" data-copy-invite="'+escapeHtml(x.token)+'">کپی</button>':"")+'</div>').join("")||'<p class="tag">هنوز لینک دعوتی ساخته نشده است.</p>';
 }
 async function createChannelProfileInvite(){
- const {error}=await sb.rpc("cyrus_create_channel_invite",{p_conversation_id:currentChat,p_expires_at:null,p_max_uses:null});
- if(error){note("ساخت لینک دعوت ناموفق بود: "+error.message,true);return;}
- await refreshChannelProfileInvite();await loadChannelInviteHistory();note("لینک دعوت کانال ساخته شد.");
+ const isGroup=currentChannelMeta?.kind==="group";
+ const rpc=isGroup?"cyrus_rotate_group_invite":"cyrus_create_channel_invite";
+ if(isGroup&&!confirm("با تعویض لینک، لینک قبلی گروه فوراً منقضی می‌شود. ادامه می‌دهی؟"))return;
+ const {error}=await sb.rpc(rpc,isGroup?{p_conversation_id:currentChat}:{p_conversation_id:currentChat,p_expires_at:null,p_max_uses:null});
+ if(error){note((isGroup?"تعویض":"ساخت")+" لینک ناموفق بود: "+error.message,true);return;}
+ await refreshChannelProfileInvite();await loadChannelInviteHistory();note(isGroup?"لینک قبلی منقضی شد و لینک جدید ساخته شد.":"لینک دعوت کانال ساخته شد.");
 }
 async function openChannelInfo(){
  if(!currentChat)return;
@@ -810,7 +823,7 @@ async function openChannelInfo(){
  // Display the profile immediately; slow optional requests cannot block opening it.
  $("channelInfoOverlay").classList.remove("hidden");
  try{await renderChannelAvatar(m.avatar_path,m.title)}catch(error){console.error("Channel avatar display failed",error)}
- if(!isGroup){try{await refreshChannelProfileInvite()}catch(error){console.error("Channel invite refresh failed",error)}}
+ try{await refreshChannelProfileInvite()}catch(error){console.error("Room invite refresh failed",error)}
 }
 $("channelHeadAvatar").onclick=()=>{if(currentChannelMeta?.kind!=="direct")openChannelInfo()};$("chatTitle").onclick=()=>{if(currentChannelMeta?.kind!=="direct")openChannelInfo()};$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
 $("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>saveChannelProfileNow();
@@ -855,11 +868,12 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
    note(muted?"صدای گفتگو فعال شد.":"گفتگو در این دستگاه بی‌صدا شد.");return;
   }
   if(action==="share"){
+   if(!channelProfileInviteLink)await refreshChannelProfileInvite();
    let link=channelProfileInviteLink;
    if(!link&&currentChannelMeta?.kind==="channel"&&!currentChannelMeta.is_private&&currentChannelMeta.username)link=publicChannelUrl(currentChannelMeta.username);
-   if(!link){note("برای این گروه یا کانال هنوز لینک دعوت فعالی وجود ندارد.",true);return;}
-   if(navigator.share){try{await navigator.share({title:currentChannelMeta?.title||"گفتگو در CYRUS",text:currentChannelMeta?.description||"دعوت به گفتگو",url:link});}catch(e){if(e.name!=="AbortError")throw e;}}
-   else{await navigator.clipboard.writeText(link);note("لینک دعوت کپی شد.");}return;
+   if(!link){note("لینک دعوت فعالی برای اشتراک‌گذاری وجود ندارد.",true);return;}
+   if(navigator.share){try{await navigator.share({title:currentChannelMeta?.title||"گفتگو در CYRUS",text:currentChannelMeta?.description||"دعوت به گفتگو",url:link});}catch(e){if(e.name!=="AbortError"){try{await navigator.clipboard.writeText(link);note("اشتراک‌گذاری باز نشد؛ لینک کپی شد.");}catch(_){prompt("لینک دعوت:",link);}}}}
+   else{try{await navigator.clipboard.writeText(link);note("لینک دعوت کپی شد.");}catch(_){prompt("لینک دعوت:",link);}}return;
   }
   if(action==="leave"){
    const isGroup=currentChannelMeta?.kind==="group";
@@ -1013,7 +1027,7 @@ $("channelInfoAvatarFile").onchange=async()=>{
 $("channelInfoCopyLinkBtn").onclick=async()=>{if(!channelProfileInviteLink)return;try{await navigator.clipboard.writeText(channelProfileInviteLink);note("لینک کانال کپی شد.");}catch(_){prompt("لینک کانال:",channelProfileInviteLink);}};
 $("channelInfoShareBtn").onclick=async()=>{if(!channelProfileInviteLink)return;if(navigator.share){try{await navigator.share({title:currentChannelMeta?.title||"کانال CYRUS",text:currentChannelMeta?.description||"دعوت به کانال",url:channelProfileInviteLink});}catch(e){if(e.name!=="AbortError")note("اشتراک‌گذاری انجام نشد: "+e.message,true);}}else{$("channelInfoCopyLinkBtn").click();}};
 $("channelInfoCreateInviteBtn").onclick=createChannelProfileInvite;$("channelInfoCreateInvitePanelBtn").onclick=createChannelProfileInvite;
-$("channelInfoInviteHistory").onclick=async e=>{const revoke=e.target.closest("[data-revoke-invite]"),copy=e.target.closest("[data-copy-invite]");if(revoke){const {error}=await sb.rpc("cyrus_revoke_channel_invite",{p_invite_id:revoke.dataset.revokeInvite});if(error){note(error.message,true);return;}await loadChannelInviteHistory();await refreshChannelProfileInvite();note("لینک دعوت لغو شد.");}if(copy){const link=channelInviteUrl(copy.dataset.copyInvite);try{await navigator.clipboard.writeText(link);note("لینک دعوت کپی شد.");}catch(_){prompt("لینک دعوت:",link);}}};
+$("channelInfoInviteHistory").onclick=async e=>{const revoke=e.target.closest("[data-revoke-invite]"),copy=e.target.closest("[data-copy-invite]");if(revoke){const {error}=await sb.rpc("cyrus_revoke_room_invite",{p_invite_id:revoke.dataset.revokeInvite});if(error){note(error.message,true);return;}await loadChannelInviteHistory();await refreshChannelProfileInvite();note("لینک دعوت لغو شد.");}if(copy){const link=channelInviteUrl(copy.dataset.copyInvite);try{await navigator.clipboard.writeText(link);note("لینک دعوت کپی شد.");}catch(_){prompt("لینک دعوت:",link);}}};
 $("channelInfoManageMembersList").onclick=handleChannelMemberAction;$("channelInfoMembers").onclick=handleChannelMemberAction;
 $("chatInfo").onclick=async()=>{
  if(!currentChat)return;
