@@ -134,7 +134,13 @@ async function openChat(id){
  $("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
  const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(error)throw error;await renderMessages(data||[],kind);
  if(chatChannel)await sb.removeChannel(chatChannel);
- chatChannel=sb.channel("cyrus-chat-"+id).on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)await renderMessages(r.data||[],kind)}).subscribe();
+ const reloadRoom=async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("created_at");if(!r.error)await renderMessages(r.data||[],kind)};
+ chatChannel=sb.channel("cyrus-chat-"+id)
+ .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},reloadRoom)
+ .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},reloadRoom)
+ .on("postgres_changes",{event:"*",schema:"public",table:"channel_comments"},reloadRoom)
+ .on("postgres_changes",{event:"*",schema:"public",table:"channel_poll_votes"},reloadRoom)
+ .subscribe();
 }
 let replyToId=null;
 async function renderMessages(rows,kind="group"){
