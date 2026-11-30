@@ -579,17 +579,17 @@ $("postStatsOverlay").addEventListener("click",e=>{if(e.target===$("postStatsOve
 async function loadChannelExtras(rows){
  await renderChannelMedia(rows);
  const ids=rows.map(x=>x.id);if(!ids.length)return;
- const rr=await sb.from("message_reactions").select("message_id,user_id,emoji").in("message_id",ids);
+ const rr=await sb.rpc("cyrus_get_message_reactions",{p_message_ids:ids});
  if(rr.error){note("بارگذاری واکنش‌ها ناموفق بود: "+rr.error.message,true);return;}
  const allowed=["👍","👎","❤️","🔥","💯"],grouped={};
- (rr.data||[]).forEach(x=>{grouped[x.message_id]??={};grouped[x.message_id][x.emoji]??=[];grouped[x.message_id][x.emoji].push(x.user_id);});
+ (rr.data||[]).forEach(x=>{grouped[x.message_id]??={};grouped[x.message_id][x.emoji]={count:Number(x.reaction_count)||0,mine:!!x.reacted_by_me};});
  document.querySelectorAll("#messages .postCard").forEach(el=>{
   const id=el.dataset.message,summary=el.querySelector(".postReactions"),picker=el.querySelector(".postReactionPicker");
   if(!summary||!picker)return;
-  summary.innerHTML=allowed.map(emoji=>{const users=grouped[id]?.[emoji]||[];return users.length?'<span class="postReactionSummary" title="'+emoji+'">'+emoji+' <b>'+users.length.toLocaleString("fa-IR")+'</b></span>':""}).join("");
+  summary.innerHTML=allowed.map(emoji=>{const item=grouped[id]?.[emoji];return item?.count?'<span class="postReactionSummary" title="'+emoji+'">'+emoji+' <b>'+item.count.toLocaleString("fa-IR")+'</b></span>':""}).join("");
   picker.innerHTML=allowed.map(emoji=>{
-   const users=grouped[id]?.[emoji]||[],mine=users.includes(user.id);
-   return '<button type="button" class="postReaction '+(mine?"selected":"")+'" data-reaction="'+emoji+'" aria-pressed="'+mine+'" aria-label="واکنش '+emoji+'">'+emoji+' <span>'+users.length.toLocaleString("fa-IR")+'</span></button>';
+   const item=grouped[id]?.[emoji],count=item?.count||0,mine=!!item?.mine;
+   return '<button type="button" class="postReaction '+(mine?"selected":"")+'" data-reaction="'+emoji+'" aria-pressed="'+mine+'" aria-label="واکنش '+emoji+'">'+emoji+' <span>'+count.toLocaleString("fa-IR")+'</span></button>';
   }).join("");
  });
  for(const m of rows){const card=document.querySelector('#messages .postCard[data-message="'+m.id+'"]');if(card&&!viewedPostIds.has(m.id)&&postViewObserver)postViewObserver.observe(card);}
