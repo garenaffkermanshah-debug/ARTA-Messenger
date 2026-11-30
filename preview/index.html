@@ -853,7 +853,7 @@ async function openChannelInfo(){
  $("channelInfoNameInput").placeholder=isGroup?"نام گروه":"نام کانال";
  $("channelInfoUsernameLabel").classList.toggle("hidden",isGroup||!!m.is_private);
  $("channelInfoUsernameInput").classList.toggle("hidden",isGroup||!!m.is_private);
- $("channelInfoChoosePhoto").classList.toggle("hidden",isGroup?!(currentChannelRole==="owner"||currentChannelRole==="admin"):!(channelPermissions.canEditInfo||currentChannelRole==="owner"));
+ $("channelInfoChoosePhoto").classList.toggle("hidden",isGroup?!(currentChannelMeta?.created_by===user.id||currentChannelRole==="owner"||currentChannelRole==="admin"):!(channelPermissions.canEditInfo||currentChannelRole==="owner"));
  $("channelInfoChoosePhoto").textContent=isGroup?"افزودن پروفایل":"انتخاب عکس پروفایل";
  $("channelManagementScreen").querySelector(".rubikaEditHeader strong").textContent=isGroup?"ویرایش گروه":"ویرایش";
  $("channelInfoManagement").querySelector(".rubikaNameInput small").textContent=isGroup?"نام گروه":"نام کانال";
@@ -1025,7 +1025,7 @@ $("channelInfoAvatarFile").onchange=async()=>{
  try{
   const roomKind=currentChannelMeta?.kind;
   if(!user?.id||!currentChat||!["channel","group"].includes(roomKind))throw new Error("گروه یا کانال فعال نیست؛ دوباره وارد گفتگو شو.");
-  if(roomKind==="group"&&!(currentChannelRole==="owner"||currentChannelRole==="admin"))throw new Error("فقط سازنده یا مدیر گروه می‌تواند پروفایل را تغییر دهد.");
+  if(roomKind==="group"&&!(currentChannelMeta?.created_by===user.id||currentChannelRole==="owner"||currentChannelRole==="admin"))throw new Error("فقط سازنده یا مدیر گروه می‌تواند پروفایل را تغییر دهد.");
   if(roomKind==="channel"&&!channelPermissions.canEditInfo)throw new Error("اجازه تغییر پروفایل کانال را نداری.");
   if(file.size>20*1024*1024)throw new Error("حجم عکس اصلی نباید بیشتر از ۲۰ مگابایت باشد.");
   note("در حال آماده‌سازی عکس پروفایل…");
