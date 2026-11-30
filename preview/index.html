@@ -183,7 +183,7 @@ $("messages").onclick=async e=>{
  const action=e.target.closest("[data-action]");if(!action)return;
  const bubble=action.closest("[data-message]");if(!bubble)return;
  const id=bubble.dataset.message,kind=action.dataset.action;
- const text=bubble.childNodes.length?bubble.childNodes[0].textContent.trim():"";
+ const text=bubble.dataset.body||"";
  if(kind==="copy"){try{await navigator.clipboard.writeText(text);note("متن پیام کپی شد.")}catch(_){note("کپی خودکار در این مرورگر در دسترس نیست.",true)}return}
  if(kind==="reply"){replyToId=id;$("replyStatus").textContent="در حال پاسخ به پیام انتخاب‌شده؛ برای لغو روی اینجا بزن.";return}
  if(kind==="edit"){
