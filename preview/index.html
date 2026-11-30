@@ -140,15 +140,25 @@ function renderSearch(list){$("searchResults").innerHTML=list.map(personHtml).jo
 $("searchResults").onclick=$("people").onclick;
 $("backChats").onclick=async()=>{if(chatChannel){await sb.removeChannel(chatChannel);chatChannel=null}$("chatView").classList.add("hidden");$("chats").classList.remove("hidden");await loadChats()};
 $("sendMessage").onclick=async()=>{
- const body=$("messageText").value.trim();if(!body||!currentChat)return;
- const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
- if(replyToId)payload.reply_to_id=replyToId;
- const {error}=await sb.from("messages").insert(payload);
- if(error){note(error.message,true);return}
- $("messageText").value="";replyToId=null;$("replyStatus").textContent="";
- const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",currentChat).is("deleted_at",null).order("created_at");
- if(!r.error)renderMessages(r.data||[]);
+ const body=$("messageText").value.trim();
+ if(!body||!currentChat||!user)return;
+ const btn=$("sendMessage");
+ btn.disabled=true;btn.textContent="در حال ارسال...";
+ try{
+  const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
+  if(replyToId)payload.reply_to_id=replyToId;
+  const {data,error}=await sb.from("messages").insert(payload).select("id,sender_id,body,created_at,edited_at,reply_to_id").single();
+  if(error)throw error;
+  $("messageText").value="";replyToId=null;$("replyStatus").textContent="";
+  const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",currentChat).is("deleted_at",null).order("created_at");
+  if(r.error)throw r.error;
+  renderMessages(r.data||[]);
+  note("پیام با موفقیت ارسال شد.");
+  await loadChats();
+ }catch(e){note("ارسال پیام ناموفق بود: "+(e.message||"خطای نامشخص"),true);console.error("CYRUS send message error",e);}
+ finally{btn.disabled=false;btn.textContent="ارسال";}
 };
+
 $("messages").onclick=async e=>{
  const action=e.target.closest("[data-action]");if(!action)return;
  const bubble=action.closest("[data-message]");if(!bubble)return;
