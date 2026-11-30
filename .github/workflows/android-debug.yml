@@ -20,6 +20,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
+      - name: Verify Supabase configuration
+        run: |
+          test -n "$SUPABASE_URL" || (echo "SUPABASE_URL secret is missing" && exit 1)
+          test -n "$SUPABASE_ANON_KEY" || (echo "SUPABASE_ANON_KEY secret is missing" && exit 1)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
       - name: Build debug APK
         run: gradle :app:assembleDebug --no-daemon
         env:
