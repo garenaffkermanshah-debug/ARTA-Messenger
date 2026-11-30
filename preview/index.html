@@ -135,6 +135,42 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 #messages .postMenu .postReactionPicker button.postReaction:disabled{opacity:.55}
 </style><style>
 #messages .postReactionPicker:before{content:"واکنش";font-size:10px;color:#aab8c3;margin-inline-end:2px;white-space:nowrap}#messages .postMenu .postReactionPicker button.postReaction:hover{border-color:#c9a76a;background:#344856}#messages .postMenu .postReactionPicker button.postReaction:active{transform:scale(.94)}
+</style><style>
+/* Rubika-inspired channel profile and edit screens */
+.rubikaProfileHero{background:#202d38;text-align:center;padding:18px 12px 14px;border-bottom:1px solid #34434e}
+.rubikaProfileHero .channelProfileAvatarWrap{width:92px;height:92px;margin:0 auto 12px;border:0;border-radius:50%;background:linear-gradient(145deg,#b79bff,#7152d6)}
+.rubikaProfileHero .channelProfileAvatarFallback{color:#fff;font-size:34px}
+.rubikaProfileHero h2{font-size:18px;margin:0 0 4px}.rubikaProfileHero .channelProfileBadges{margin-top:5px}.rubikaProfileHero .channelProfileUsername{font-size:11px;color:#9eafbc;margin-top:5px;direction:ltr}
+.rubikaProfileActions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;margin:18px -3px 0}
+.rubikaProfileActions button{min-width:0;min-height:56px;padding:8px 3px;border-radius:9px;background:#304353;color:#edf3f7;font-size:18px;display:grid;place-items:center;gap:4px}
+.rubikaProfileActions button small{font-size:9px;white-space:nowrap;font-weight:400}
+.rubikaProfileRows{background:#202d38;margin-top:10px}
+.rubikaProfileRow{width:100%;display:flex;align-items:center;gap:14px;padding:15px 18px;background:transparent;color:#e5edf3;border-radius:0;border-bottom:1px solid #34434e;text-align:right}
+.rubikaProfileRow>span{width:25px;color:#91a5b4;font-size:19px}.rubikaProfileRow b{flex:1;font-size:13px}.rubikaProfileRow small{font-size:11px;color:#91a5b4}
+.rubikaProfileTabs{position:sticky;top:0;z-index:3;display:flex;justify-content:space-around;gap:4px;overflow-x:auto;background:#202d38;border-bottom:1px solid #34434e;padding:9px 5px}
+.rubikaProfileTabs button{flex:1;white-space:nowrap;padding:9px 5px;border-radius:0;background:transparent;color:#9eafbc;font-size:11px}
+.rubikaProfileTabs button.active{color:#71c8f2;border-bottom:3px solid #71c8f2}
+.rubikaProfileTabContent{min-height:180px;padding:22px 14px;color:#8f9eaa;text-align:center;font-size:12px;line-height:1.9}
+.rubikaProfileDetails{padding:10px 14px 20px;background:#18232c}
+.channelManagementScreen{position:fixed;inset:0;z-index:130;display:flex;flex-direction:column;background:#101b25;overflow:hidden}
+.channelManagementScreen.hidden{display:none!important}
+.rubikaEditHeader{height:58px;flex:0 0 58px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;padding:0 12px;background:#202d38;border-bottom:1px solid #34434e}
+.rubikaEditHeader strong{text-align:center;font-size:15px}.rubikaEditHeader button{background:transparent;color:#edf3f7;font-size:23px;padding:5px}
+.rubikaEditScroll{flex:1;overflow:auto;padding:0 0 28px;background:#101b25}
+.rubikaEditSection{margin:0 0 10px;padding:12px 14px;background:#202d38;border-bottom:1px solid #34434e}
+.rubikaNameEdit{display:flex;align-items:center;gap:12px}.rubikaEditAvatar .channelProfileMiniAvatar{width:54px;height:54px;font-size:23px}
+.rubikaNameInput{flex:1;min-width:0}.rubikaNameInput input{margin:0;border:0;border-bottom:2px solid #69bde9;border-radius:0;background:transparent;padding:10px 4px;font-size:15px}
+.rubikaNameInput small{display:none}
+.rubikaPhotoLine{display:flex;justify-content:flex-end;padding:8px 0 2px}.rubikaPhotoLine button{background:transparent;color:#69bde9;font-size:12px;padding:7px 10px}
+.rubikaEditSection>label:not(.rubikaSettingRow){display:block;color:#9eafbc;font-size:12px;margin:12px 0 4px}
+.rubikaEditSection textarea{margin:0;border:0;border-radius:0;background:transparent;border-bottom:1px solid #34434e;padding:10px 2px;font-size:12px;min-height:50px}
+.rubikaSettingRow{display:flex;width:100%;align-items:center;justify-content:space-between;gap:12px;padding:14px 3px;background:transparent;color:#e4edf3;border-radius:0;border-bottom:1px solid #34434e;text-align:right}
+.rubikaSettingRow:last-child{border-bottom:0}.rubikaSettingRow>span:first-child{display:grid;gap:5px;flex:1}.rubikaSettingRow b{font-size:13px;font-weight:500}.rubikaSettingRow small{font-size:10px;color:#8295a3;line-height:1.6}
+.rubikaSwitchRow input{width:22px;height:22px;accent-color:#70c8f2;margin:0}
+.rubikaDeleteSection button{width:100%;background:transparent;color:#df747e;text-align:right;padding:13px 3px;font-size:13px}
+.rubikaSaveBar{display:flex;gap:8px;padding:12px 14px}.rubikaSaveBar button{flex:1;padding:10px;font-size:12px}
+.rubikaSubPanel{padding:12px;background:#17232d;border-top:1px solid #34434e}.rubikaSubPanel h4{margin:3px 0 12px;font-size:13px}
+@media(min-width:700px){.rubikaProfileHero,.rubikaProfileRows,.rubikaProfileTabs,.rubikaProfileTabContent{max-width:560px;margin-left:auto;margin-right:auto}.rubikaEditScroll{width:min(100%,560px);margin:auto}}
 </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
@@ -154,46 +190,62 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 <section id="chatView" class="panel hidden"><div class="chatHeader"><button id="chatInfo" class="secondary channelMenu" aria-label="گزینه‌ها">⋮</button><div id="channelHeadAvatar" class="channelHeadAvatar">ک</div><div class="channelHeadText"><h3 id="chatTitle">گفتگو</h3><small id="channelMemberCount"></small></div><span id="chatKind" class="kindTag">گفتگو</span><div class="chatTools"><button id="addMember" class="secondary">اعضا +</button><button id="backChats" class="secondary">➜</button></div></div><div id="channelQuickMenu" class="channelQuickMenu hidden" role="menu"><button type="button" data-channel-menu="mute">🔕 بی‌صدا</button><button type="button" data-channel-menu="search">⌕ جستجو</button><button type="button" data-channel-menu="leave">↪ ترک کانال</button><button type="button" data-channel-menu="manage" class="hidden">⚙ مدیریت کانال</button><button type="button" data-channel-menu="report" class="hidden">⚑ گزارش کانال</button></div><div id="channelSettingsPanel" class="channelSettingsPanel hidden"><div class="sectionTitle"><h3>اطلاعات و تنظیمات کانال</h3><button id="closeChannelSettings" class="secondary">بستن</button></div><label>نام کانال</label><input id="channelSettingTitle" maxlength="80"><label>توضیحات کانال</label><textarea id="channelSettingDescription" rows="3" maxlength="500"></textarea><label class="settingLine"><span>کانال خصوصی (فقط با دعوت)</span><input id="channelSettingPrivate" type="checkbox"></label><div class="settingsButtons"><button id="saveChannelSettings">ذخیره تغییرات</button><button id="copyChannelInvite" class="secondary">کپی کد دعوت قدیمی</button><button id="createInviteLink" class="secondary">ساخت لینک دعوت</button></div><label>انقضای لینک (ساعت؛ خالی = بدون انقضا)</label><input id="inviteExpiryHours" type="number" min="1" max="8760" placeholder="مثلاً 24"><label>حداکثر دفعات استفاده (خالی = نامحدود)</label><input id="inviteMaxUses" type="number" min="1" max="100000" placeholder="مثلاً 50"><div id="channelInviteList"></div><div class="settingLine"><b>اعضا و مدیران</b><span id="channelSettingsCount"></span></div><div id="channelMemberList"></div></div><div id="roomHero" class="roomHero hidden"><div class="channelCover"></div><div class="channelIdentity"><div class="channelAvatar" id="roomMark">▣</div><div class="channelNameBlock"><h2 id="roomHeroTitle"></h2><small>کانال در پیام‌رسان CYRUS</small></div></div><p id="roomHeroDescription"></p><div class="roomStats"><span id="roomMemberCount"></span><span id="roomRole"></span></div></div><div id="channelFeedTitle" class="channelFeedTitle hidden"><b>پست‌های کانال</b><span id="channelPostCount"></span><button id="createPoll" class="secondary">＋ نظرسنجی</button></div><div id="chatDescription" class="tag" style="margin:10px 0 14px"></div><div class="tag" id="replyStatus"></div><input id="messageSearch" placeholder="جستجو در پیام‌ها"><div id="messages" class="messages"></div><section id="postCommentsPanel" class="panel hidden"><div class="sectionTitle"><h3>دیدگاه‌های پست</h3><button id="closePostComments" class="secondary">بستن</button></div><div id="postCommentsList"></div><div id="postCommentComposer"><textarea id="newPostComment" rows="2" maxlength="4000" placeholder="دیدگاهت را بنویس"></textarea><button id="sendPostComment">ارسال دیدگاه</button></div></section><div id="composerHint" class="tag"></div><div class="chatComposer" id="composer"><span class="composerEmoji">☺</span><input id="messageText" placeholder="پیامت را بنویس"><button id="attachMedia" class="secondary composerAttach" type="button" aria-label="پیوست">＋</button><input id="channelFileInput" type="file" class="hidden" accept="image/*,video/mp4,video/webm,audio/*,.pdf,.zip,.txt,.doc,.docx,.pptx,.xlsx"><button id="sendMessage" aria-label="ارسال">➤</button></div></section>
 </section><div class="footer">CYRUS · این محیط برای آزمایش آنلاین سرویس‌هاست؛ جایگزین APK اندروید نیست.</div>
 <section id="channelInfoOverlay" class="channelInfoOverlay channelProfileScreen hidden" role="dialog" aria-modal="true" aria-labelledby="channelInfoTitle">
-<header class="channelProfileAppbar"><button id="closeChannelInfo" class="secondary" type="button" aria-label="بازگشت">‹</button><strong>پروفایل کانال</strong><button id="channelProfileGear" class="channelProfileGear hidden" type="button" aria-label="مدیریت کانال" title="مدیریت">⚙</button></header>
+<header class="channelProfileAppbar"><button id="closeChannelInfo" class="secondary" type="button" aria-label="بازگشت">‹</button><strong>پروفایل کانال</strong><button id="channelProfileGear" class="channelProfileGear hidden" type="button" aria-label="تنظیمات کانال" title="تنظیمات">⚙</button></header>
 <div class="channelProfileScroll" id="channelProfileScroll">
-  <div class="channelProfileHero">
-    <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس کانال"></div>
-    <h2 id="channelInfoTitle">کانال</h2>
-    <div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div><div class="channelProfileUsername" id="channelInfoUsername">@username</div>
-    <div class="channelProfileStats"><div><b id="channelInfoMemberCount">۰</b><small>عضو</small></div><div><b id="channelInfoPostCount">۰</b><small>پست</small></div><div><b id="channelInfoCreatedAt">—</b><small>تاریخ ایجاد</small></div></div>
+ <div class="rubikaProfileHero">
+  <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس کانال"></div>
+  <h2 id="channelInfoTitle">کانال</h2><div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div>
+  <div class="channelProfileUsername" id="channelInfoUsername">@username</div>
+  <div class="rubikaProfileActions">
+   <button type="button" data-profile-action="group">▥<small>گفتگوی گروهی</small></button>
+   <button type="button" data-profile-action="mute">♟<small>بی‌صدا کردن</small></button>
+   <button type="button" data-profile-action="share">➦<small>به اشتراک‌گذاری</small></button>
+   <button type="button" data-profile-action="leave">⇥<small>ترک کردن</small></button>
   </div>
-  <div class="channelProfileContent">
-    <section class="channelProfileCard"><div class="channelProfileSectionTitle"><h3>توضیحات کانال</h3><span>ⓘ</span></div><p id="channelInfoDescription" class="channelProfileDescription">توضیحی برای این کانال ثبت نشده است.</p></section>
-    <section class="channelProfileCard channelProfileLinkCard">
-      <div class="channelProfileSectionTitle"><h3>لینک دعوت</h3><span>↗</span></div>
-      <p class="channelProfileHint">برای دعوت دیگران، لینک کانال را کپی و ارسال کن.</p>
-      <div class="channelProfileLinkRow"><div id="channelInfoLinkValue" class="channelProfileLinkValue">در حال دریافت لینک...</div><button id="channelInfoCopyLinkBtn" class="secondary" type="button">کپی</button></div>
-      <div class="channelProfileLinkActions"><button id="channelInfoShareBtn" class="secondary" type="button">اشتراک‌گذاری لینک</button><button id="channelInfoCreateInviteBtn" class="hidden" type="button">ساخت لینک دعوت</button></div>
-      <small id="channelInfoLinkNote" class="channelProfileHint"></small>
-    </section>
-    <section class="channelProfileCard"><div class="channelProfileSectionTitle"><h3>اعضای کانال</h3><button id="channelInfoMembersToggle" class="secondary" type="button">مشاهده اعضا</button></div><div id="channelInfoMembers" class="channelProfileMembers hidden"><p class="tag">در حال بارگذاری...</p></div></section>
-    <section id="channelInfoManagement" class="channelProfileManagementMenu hidden">
-      <div class="channelProfileSectionTitle"><h3>مدیریت کانال</h3><button id="channelProfileGearClose" class="secondary" type="button">بستن</button></div>
-      <div class="channelProfileManagementGrid">
-        <button id="channelInfoEditBtn" class="secondary hidden" type="button"><b>ویرایش اطلاعات</b><small>عکس، نام و توضیحات</small></button>
-        <button id="channelInfoMembersManageBtn" class="secondary hidden" type="button"><b>مدیریت اعضا</b><small>مشاهده و مدیریت اعضای کانال</small></button>
-        <button id="channelInfoManageInvitesBtn" class="secondary hidden" type="button"><b>مدیریت لینک دعوت</b><small>ساخت لینک قابل‌اشتراک</small></button>
-      </div>
-      <div id="channelInfoEditPanel" class="channelProfileSubPanel hidden">
-        <h4>ویرایش مشخصات کانال</h4>
-        <div class="channelProfilePhotoEdit"><div id="channelInfoEditAvatarPreview" class="channelProfileMiniAvatar">ک</div><div><b>تصویر کانال</b><small>JPG، PNG یا WEBP · حداکثر ۵ مگابایت</small></div><button id="channelInfoChoosePhoto" class="secondary" type="button">تغییر عکس</button><input id="channelInfoAvatarFile" class="hidden" type="file" accept="image/jpeg,image/png,image/webp"></div>
-        <label for="channelInfoNameInput">نام کانال</label><input id="channelInfoNameInput" maxlength="80" placeholder="نام کانال">
-        <label for="channelInfoDescriptionInput">بیوگرافی کانال</label><textarea id="channelInfoDescriptionInput" rows="4" maxlength="500" placeholder="درباره این کانال بنویس..."></textarea>
-        <label for="channelInfoUsernameInput">نام کاربری کانال</label><div class="channelProfileUsernameEdit"><span>@</span><input id="channelInfoUsernameInput" maxlength="30" placeholder="cyrus_channel" dir="ltr"><button id="channelInfoSaveUsernameBtn" class="secondary" type="button">ثبت نام کاربری</button></div><small class="channelProfileHint">۴ تا ۳۰ نویسه انگلیسی، عدد یا زیرخط؛ نام کاربری باید با حرف شروع شود.</small>
-        <label class="channelProfilePrivateLine"><span><b>کانال خصوصی</b><small>فقط با لینک دعوت می‌توان به کانال پیوست</small></span><input id="channelInfoPrivateInput" type="checkbox"></label>
-        <div class="channelProfileFormActions"><button id="channelInfoSaveBtn" type="button">ذخیره تغییرات</button><button id="channelInfoCancelBtn" class="secondary" type="button">انصراف</button></div>
-      </div>
-      <div id="channelInfoMembersManagePanel" class="channelProfileSubPanel hidden"><h4>مدیریت اعضا و مدیران</h4><div id="channelInfoManageMembersList"></div></div>
-      <div id="channelInfoInvitesPanel" class="channelProfileSubPanel hidden"><h4>لینک‌های دعوت</h4><p class="channelProfileHint">لینک جدید بدون محدودیت زمانی و تعداد استفاده ساخته می‌شود.</p><button id="channelInfoCreateInvitePanelBtn" type="button">＋ ساخت لینک جدید</button><div id="channelInfoInviteHistory"></div></div>
-    </section>
-  </div>
+ </div>
+ <div class="rubikaProfileRows">
+  <button type="button" class="rubikaProfileRow" data-profile-action="earn"><span>▤</span><b>داشبورد کسب درآمد</b><small>›</small></button>
+  <button type="button" class="rubikaProfileRow" data-profile-action="members"><span>♧</span><b>مشترکین</b><small id="rubikaMemberCount">۰</small></button>
+  <button type="button" class="rubikaProfileRow" data-profile-action="admins"><span>✧</span><b>مدیران</b><small>›</small></button>
+  <button type="button" class="rubikaProfileRow" data-profile-action="settings"><span>☷</span><b>تنظیمات کانال</b><small>›</small></button>
+ </div>
+ <div class="rubikaProfileTabs" id="rubikaProfileTabs">
+  <button class="active" data-profile-tab="media">رسانه</button><button data-profile-tab="files">فایل‌ها</button><button data-profile-tab="links">لینک‌ها</button><button data-profile-tab="music">موسیقی</button><button data-profile-tab="voice">صدا</button>
+ </div>
+ <div id="rubikaProfileTabContent" class="rubikaProfileTabContent"><p>رسانه‌ها و فایل‌های کانال اینجا نمایش داده می‌شوند.</p></div>
+ <div class="rubikaProfileDetails hidden">
+  <p id="channelInfoDescription" class="channelProfileDescription"></p>
+  <div class="channelProfileLinkRow"><div id="channelInfoLinkValue" class="channelProfileLinkValue">در حال دریافت لینک...</div><button id="channelInfoCopyLinkBtn" class="secondary" type="button">کپی</button></div>
+  <div class="channelProfileLinkActions"><button id="channelInfoShareBtn" class="secondary" type="button">اشتراک‌گذاری لینک</button><button id="channelInfoCreateInviteBtn" class="hidden" type="button">ساخت لینک دعوت</button></div><small id="channelInfoLinkNote" class="channelProfileHint"></small>
+  <button id="channelInfoMembersToggle" class="secondary" type="button">مشاهده اعضا</button><div id="channelInfoMembers" class="channelProfileMembers hidden"></div>
+ </div>
 </div>
-<div id="channelManagementScreen" class="channelManagementScreen hidden"><header><button id="channelManagementBack" type="button" class="secondary">‹ بازگشت به پروفایل</button><strong>مدیریت کانال</strong></header></div>
+<div id="channelManagementScreen" class="channelManagementScreen hidden">
+ <header class="rubikaEditHeader"><button id="channelManagementBack" type="button" class="secondary">‹</button><strong>ویرایش</strong><button id="channelProfileGearClose" type="button" class="secondary">✓</button></header>
+ <div class="rubikaEditScroll">
+  <section class="rubikaEditSection">
+   <div class="rubikaNameEdit"><div class="rubikaEditAvatar"><div id="channelInfoEditAvatarPreview" class="channelProfileMiniAvatar">ک</div></div><div class="rubikaNameInput"><input id="channelInfoNameInput" maxlength="80" placeholder="نام کانال"><small>نام کانال</small></div></div>
+   <div class="rubikaPhotoLine"><button id="channelInfoChoosePhoto" class="secondary" type="button">تنظیم تصویر</button><input id="channelInfoAvatarFile" class="hidden" type="file" accept="image/jpeg,image/png,image/webp"></div>
+   <label for="channelInfoDescriptionInput">توضیحات (اختیاری)</label><textarea id="channelInfoDescriptionInput" rows="2" maxlength="500" placeholder="توضیحات (اختیاری)"></textarea>
+  </section>
+  <section class="rubikaEditSection">
+   <button type="button" class="rubikaSettingRow" id="rubikaChannelType"><span><b>نوع کانال</b><small id="rubikaChannelTypeValue">عمومی</small></span><span>›</span></button>
+   <label class="rubikaSettingRow rubikaSwitchRow"><span><b>امضا کردن پیام‌ها</b><small>نام مدیران به پیام‌هایی که ارسال می‌کنند اضافه می‌شود.</small></span><input id="rubikaSignMessages" type="checkbox"></label>
+   <button type="button" class="rubikaSettingRow" id="rubikaReactions"><span><b>واکنش‌ها</b><small id="rubikaReactionValue">فعال</small></span><span>♡</span></button>
+  </section>
+  <section class="rubikaEditSection rubikaManagementRows">
+   <button type="button" class="rubikaSettingRow" id="channelInfoMembersManageBtn"><span><b>مدیران</b></span><span>✧</span></button>
+   <button type="button" class="rubikaSettingRow" id="rubikaSubscribersBtn"><span><b>مشترکین</b></span><span>♧</span></button>
+   <button type="button" class="rubikaSettingRow" id="rubikaRemovedBtn"><span><b>کاربران حذف‌شده</b></span><span>♙</span></button>
+   <button type="button" class="rubikaSettingRow" id="channelInfoManageInvitesBtn"><span><b>لینک‌های دعوت</b></span><span>↗</span></button>
+  </section>
+  <section class="rubikaEditSection rubikaDeleteSection"><button id="rubikaDeleteChannel" type="button">حذف کانال</button></section>
+  <div class="rubikaSaveBar"><button id="channelInfoSaveBtn" type="button">ذخیره تغییرات</button><button id="channelInfoCancelBtn" class="secondary" type="button">انصراف</button></div>
+  <div id="channelInfoEditPanel" class="hidden"></div>
+  <div id="channelInfoMembersManagePanel" class="rubikaSubPanel hidden"><h4>مدیریت اعضا و مدیران</h4><div id="channelInfoManageMembersList"></div></div>
+  <div id="channelInfoInvitesPanel" class="rubikaSubPanel hidden"><h4>لینک‌های دعوت</h4><p class="channelProfileHint">لینک جدید بدون محدودیت زمانی و تعداد استفاده ساخته می‌شود.</p><button id="channelInfoCreateInvitePanelBtn" type="button">＋ ساخت لینک جدید</button><div id="channelInfoInviteHistory"></div></div>
+ </div>
+</div>
 </section>
 <section id="postStatsOverlay" class="statsOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="postStatsTitle"><div class="statsSheet"><div class="statsTop"><h3 id="postStatsTitle">آمار پست</h3><button id="closePostStats" class="statsClose" type="button">بستن ✕</button></div><p id="postStatsSubtitle" class="statsSub">آمار ثبت‌شده از فعالیت واقعی اعضای کانال</p><div id="postStatsContent" class="statsGrid"><div class="statsLoading">در حال دریافت آمار...</div></div><div class="statsFoot">بازدید فقط برای حساب‌های واردشده و اعضای کانال ثبت می‌شود. هر عضو برای هر پست فقط یک‌بار در تمام مدت شمرده می‌شود.</div></div></section></main>
 <script>
