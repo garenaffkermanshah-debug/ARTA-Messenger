@@ -456,9 +456,9 @@ document.addEventListener("click",function(event){
   note("باز کردن پروفایل کانال ناموفق بود: "+(error?.message||"خطای نامشخص"),true);
  });
 },true);
-function note(s,bad=false){$("notice").textContent=s||"";$("notice").className=bad?"error":"";$("authNotice").textContent=s||"";$("authNotice").className=bad?"error":""}
-function showAuth(){ $("auth").classList.remove("hidden");$("app").classList.add("hidden"); }
-function showApp(){ $("auth").classList.add("hidden");$("app").classList.remove("hidden");$("account").textContent=user.email||"";settingsEmailRefresh();loadLocalSettings(); }
+function note(s,bad=false){const n=$("notice"),a=$("authNotice");if(n){n.textContent=s||"";n.className=bad?"error":"";}if(a){a.textContent=s||"";a.className=bad?"error":"";}}
+function showAuth(){ $("auth")?.classList.remove("hidden");$("app")?.classList.add("hidden"); }
+function showApp(){ $("auth")?.classList.add("hidden");$("app")?.classList.remove("hidden");const account=$("account");if(account)account.textContent=user?.email||"";settingsEmailRefresh();loadLocalSettings(); }
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,22)||"cyrus")+"_"+id.replaceAll("-","").slice(0,6)}
 async function ensureProfile(){
