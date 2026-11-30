@@ -764,9 +764,11 @@ async function refreshChannelProfileInvite(){
 }
 async function loadChannelInviteHistory(){
  const box=$("channelInfoInviteHistory");box.innerHTML='<p class="tag">در حال دریافت لینک‌ها...</p>';
- const r=await sb.from("channel_invite_links").select("id,token,created_at,expires_at,max_uses,uses_count,revoked_at").eq("conversation_id",currentChat).order("created_at",{ascending:false});
+ const isGroup=currentChannelMeta?.kind==="group";
+ const r=isGroup?await sb.rpc("cyrus_get_group_invite_history",{p_conversation_id:currentChat}):await sb.from("channel_invite_links").select("id,token,created_at,expires_at,max_uses,uses_count,revoked_at").eq("conversation_id",currentChat).order("created_at",{ascending:false});
  if(r.error){box.innerHTML='<p class="tag error">'+escapeHtml(r.error.message)+'</p>';return;}
- box.innerHTML=(r.data||[]).map(x=>'<div class="inviteRow"><span>'+escapeHtml(x.token)+' · '+(x.revoked_at?'لغوشده':x.expires_at?new Date(x.expires_at).toLocaleString("fa-IR"):"بدون انقضا")+' · '+x.uses_count+"/"+(x.max_uses||"∞")+'</span>'+(!x.revoked_at?'<button class="secondary" data-revoke-invite="'+x.id+'">لغو</button><button class="secondary" data-copy-invite="'+escapeHtml(x.token)+'">کپی</button>':"")+'</div>').join("")||'<p class="tag">هنوز لینک دعوتی ساخته نشده است.</p>';
+ const rows=Array.isArray(r.data)?r.data:[];
+ box.innerHTML=rows.map(x=>'<div class="inviteRow"><span>'+escapeHtml(x.token)+' · '+(x.revoked_at?'لغوشده':x.expires_at?new Date(x.expires_at).toLocaleString("fa-IR"):"بدون انقضا")+' · '+x.uses_count+"/"+(x.max_uses||"∞")+'</span>'+(!x.revoked_at?'<button class="secondary" data-revoke-invite="'+x.id+'">لغو</button><button class="secondary" data-copy-invite="'+escapeHtml(x.token)+'">کپی</button>':"")+'</div>').join("")||'<p class="tag">هنوز لینک دعوتی ساخته نشده است.</p>';
 }
 async function createChannelProfileInvite(){
  const isGroup=currentChannelMeta?.kind==="group";
