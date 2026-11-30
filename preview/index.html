@@ -586,9 +586,7 @@ async function openChannelInfo(){
  $("channelProfileGear").classList.toggle("hidden",!(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites));
  $("channelInfoUsernameInput").value=m.username||"";$("rubikaChannelTypeValue").textContent=m.is_private?"خصوصی":"عمومی";$("rubikaSignMessages").checked=!!m.sign_messages;$("rubikaReactionsEnabled").checked=m.reactions_enabled!==false;$("rubikaMemberCount").textContent=Number(currentChannelMemberCount).toLocaleString("fa-IR");
  $("channelInfoDescription").textContent=m.description||"برای این کانال هنوز توضیحی نوشته نشده است.";
- $("channelInfoMemberCount").textContent=Number(currentChannelMemberCount).toLocaleString("fa-IR");
- const postCount=await sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",currentChat).is("deleted_at",null);
- $("channelInfoPostCount").textContent=Number(postCount.count||0).toLocaleString("fa-IR");$("channelInfoCreatedAt").textContent=m.created_at?new Date(m.created_at).toLocaleDateString("fa-IR"):"—";
+
  $("channelManagementScreen").dataset.manager=(currentChannelRole==="owner"||currentChannelRole==="admin"||canManageCurrentChannel||channelPermissions.canEditInfo||channelPermissions.canManageMembers||channelPermissions.canManageInvites)?"1":"0";
  $("channelInfoMembersManageBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageAdmins||channelPermissions.canManageMembers));$("channelInfoManageInvitesBtn").classList.toggle("hidden",!(currentChannelRole==="owner"||canManageCurrentChannel||channelPermissions.canManageInvites));
  $("channelInfoMembersToggle").textContent="مشاهده اعضا";$("channelInfoMembers").classList.add("hidden");setChannelInfoEdit(false);
