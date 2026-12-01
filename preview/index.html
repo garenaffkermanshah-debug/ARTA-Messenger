@@ -1255,7 +1255,7 @@ $("channelQuickMenu").onclick=async e=>{
   note("گزارش کانال با لینک و متن آن به سرور ارسال شد.");return;
  }
 };
-function applyMessageSearch(){const q=$("messageSearch").value.trim().toLocaleLowerCase();const nodes=document.querySelectorAll("#messages .postCard,#messages .directMessageRow,#messages > .bubble");let first=null;nodes.forEach(el=>{const match=!q||el.textContent.toLocaleLowerCase().includes(q);el.style.display=match?"":"none";if(q&&match&&!first)first=el;});if(first&&q)first.scrollIntoView({block:"center",behavior:"smooth"});}
+function applyMessageSearch(){const q=$("messageSearch").value.trim().toLocaleLowerCase();const nodes=document.querySelectorAll("#messages .postCard,#messages .directMessageRow,#messages > .bubble");let first=null;nodes.forEach(el=>{const text=[...el.querySelectorAll(".postBody,.messageQuote")].map(node=>node.textContent).join(" ").toLocaleLowerCase();const match=!q||text.includes(q);el.style.display=match?"":"none";if(q&&match&&!first)first=el;});if(first&&q)first.scrollIntoView({block:"center",behavior:"smooth"});}
 function closeMessageSearch(){$("chatView").classList.remove("search-open");$("messageSearchBar").classList.add("hidden");$("messageSearch").value="";document.querySelectorAll("#messages .bubble,#messages .postCard,#messages .directMessageRow").forEach(x=>x.style.display="");}
 $("messageSearch").addEventListener("input",applyMessageSearch);$("messageSearch").addEventListener("keydown",e=>{if(e.key==="Escape")closeMessageSearch();});$("closeMessageSearch").onclick=closeMessageSearch;
 
