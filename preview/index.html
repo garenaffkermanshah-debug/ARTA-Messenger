@@ -93,6 +93,11 @@ nav{position:fixed;z-index:30;left:0;right:0;bottom:0;display:grid;grid-template
 .channelProfileAppbar{position:relative}.channelProfileAppbar .userProfileMenuButton{position:absolute;left:10px;top:10px;width:38px;height:38px;border:0;border-radius:50%;background:transparent;color:#edf3f7;font-size:26px;line-height:1;padding:0}.userProfileMenu{position:fixed;z-index:180;top:62px;left:10px;width:min(230px,calc(100vw - 24px));padding:6px;border:1px solid #3b4c58;border-radius:14px;background:#1c2a35;box-shadow:0 12px 35px #0008}.userProfileMenu button{display:flex;width:100%;align-items:center;gap:10px;padding:12px 11px;border:0;border-radius:9px;background:transparent;color:#edf3f7;text-align:right;font-size:13px}.userProfileMenu button:active{background:#30424f}.userProfileMenu button.dangerButton{color:#ff9b9b}.channelInfoOverlay.userProfileScreen #channelProfileGear{display:none!important}.channelInfoOverlay.userProfileScreen #userProfileMenuButton{display:block!important}
 .channelInfoOverlay.userProfileScreen .rubikaProfileActions,.channelInfoOverlay.userProfileScreen .rubikaProfileRows,.channelInfoOverlay.userProfileScreen .rubikaProfileTabs,.channelInfoOverlay.userProfileScreen .rubikaProfileTabContent,.channelInfoOverlay.userProfileScreen .rubikaProfileDetails{display:none!important}
 .channelInfoOverlay.userProfileScreen #channelInfoRole{display:none!important}
+.channelInfoOverlay.userProfileScreen #directProfileActions{display:grid!important}
+.directProfileActions{display:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:min(100%,520px);margin:14px auto 0}
+.directProfileAction{min-height:58px;display:flex;align-items:center;justify-content:center;gap:9px;padding:10px 12px;border:1px solid #405461;border-radius:13px;background:#263a48;color:#edf4f8;font-size:13px}
+.directProfileAction svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.directProfileAction:active{background:#345064;transform:scale(.98)}
 .channelInfoOverlay.userProfileScreen .channelProfileInfoCards{max-width:520px;margin:18px auto 0}
 /* Private chat message actions and reaction bubbles */
 #chatView.directMode .directMessage{position:relative;cursor:pointer}
@@ -472,6 +477,7 @@ body.chat-open #chatView #channelSettingsPanel{
  <div class="rubikaProfileHero">
   <div class="channelProfileAvatarWrap"><div id="channelInfoAvatarFallback" class="channelProfileAvatarFallback">ک</div><img id="channelInfoAvatarImage" class="channelProfileAvatarImage hidden" alt="عکس گفتگو"><button type="button" id="profileCameraButton" class="profileCameraButton hidden" aria-label="تغییر عکس پروفایل" title="تغییر عکس پروفایل">📷</button></div>
   <h2 id="channelInfoTitle">کانال</h2><div class="channelProfileBadges"><span id="channelInfoSubtitle"></span><span id="channelInfoRole"></span></div>
+  <div id="directProfileActions" class="directProfileActions"><button type="button" id="directProfileMute" class="directProfileAction"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><span>بی‌صدا کردن</span></button><button type="button" id="directProfileMessages" class="directProfileAction"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><span>پیام‌ها</span></button></div>
   <div class="rubikaProfileActions">
    <button type="button" data-profile-action="group"><svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/><path d="M8 9h8M8 12h5"/></svg><small>گفتگوی گروهی</small></button>
    <button type="button" data-profile-action="mute"><svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4"/></svg><small>بی‌صدا کردن</small></button>
@@ -1405,7 +1411,7 @@ async function openDirectUserProfile(){
   $("channelInfoOverlay").classList.remove("groupProfileScreen");
   $("channelInfoOverlay").querySelector(".channelProfileAppbar strong").textContent="پروفایل کاربر";
   $("channelInfoTitle").textContent=title;
-  $("channelInfoSubtitle").textContent=online?"آنلاین":p.last_seen_at?"آخرین بازدید: "+new Date(p.last_seen_at).toLocaleString("fa-IR"):"وضعیت نامشخص";
+  $("channelInfoSubtitle").textContent=online?"آنلاین":p.last_seen_at?"آخرین بازدید: ساعت "+new Date(p.last_seen_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"وضعیت نامشخص";
   $("channelInfoRole").textContent="";$("channelInfoRole").classList.add("hidden");
   $("channelInfoUsername").textContent=p.username?"@"+p.username:"شناسه ثبت نشده";
   $("channelInfoUsername").parentElement.classList.remove("hidden");
@@ -1423,6 +1429,9 @@ async function openDirectUserProfile(){
   photo.onload=()=>{photo.classList.remove("hidden");fallback.classList.add("hidden")};
   photo.onerror=()=>{photo.classList.add("hidden");fallback.classList.remove("hidden")};
   if(p.avatar_url){photo.src=p.avatar_url;photo.classList.remove("hidden");fallback.classList.add("hidden")}else{photo.removeAttribute("src");photo.classList.add("hidden");fallback.classList.remove("hidden")}
+  $("directProfileActions").dataset.conversationId=currentChat;
+  const mutedIds=(()=>{try{const v=JSON.parse(localStorage.getItem("cyrus_muted_direct_chats")||"[]");return Array.isArray(v)?v:[]}catch(_){return[]}})();
+  $("directProfileMute").querySelector("span").textContent=mutedIds.includes(currentChat)?"فعال‌کردن اعلان‌ها":"بی‌صدا کردن";
   $("channelInfoOverlay").classList.remove("hidden");
  }catch(error){note("باز کردن پروفایل کاربر ناموفق بود: "+(error.message||error),true);console.error("Direct user profile failed",error)}
 }
@@ -1516,7 +1525,16 @@ $("userProfileMenu").onclick=async e=>{
  }catch(error){note("انجام عملیات مخاطب ناموفق بود: "+(error.message||error),true);}
 };
 document.addEventListener("click",e=>{if(!e.target.closest("#userProfileMenu,#userProfileMenuButton")){$("userProfileMenu")?.classList.add("hidden");$("userProfileMenuButton")?.setAttribute("aria-expanded","false");}});
-$("channelHeadAvatar").onclick=()=>{if(currentChannelMeta?.kind==="direct")openDirectUserProfile();else openChannelInfo()};$("chatTitle").onclick=()=>{if(currentChannelMeta?.kind==="direct")openDirectUserProfile();else openChannelInfo()};$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
+$("channelHeadAvatar").onclick=()=>{if(currentChannelMeta?.kind==="direct")openDirectUserProfile();else openChannelInfo()};$("chatTitle").onclick=()=>{if(currentChannelMeta?.kind==="direct")openDirectUserProfile();else openChannelInfo()};$("directProfileMute").onclick=()=>{
+ const conversationId=$("directProfileActions").dataset.conversationId;if(!conversationId)return;
+ let list=[];try{const value=JSON.parse(localStorage.getItem("cyrus_muted_direct_chats")||"[]");if(Array.isArray(value))list=value}catch(_){}
+ const muted=list.includes(conversationId);
+ localStorage.setItem("cyrus_muted_direct_chats",JSON.stringify(muted?list.filter(id=>id!==conversationId):[...list,conversationId]));
+ $("directProfileMute").querySelector("span").textContent=muted?"بی‌صدا کردن":"فعال‌کردن اعلان‌ها";
+ note(muted?"اعلان‌های این گفتگو فعال شد.":"اعلان‌های این گفتگو بی‌صدا شد.");
+};
+$("directProfileMessages").onclick=()=>{$("channelInfoOverlay").classList.add("hidden");$("chatView").classList.remove("hidden");};
+$("closeChannelInfo").onclick=()=>$("channelInfoOverlay").classList.add("hidden");
 $("channelProfileGear").onclick=()=>{ $("channelProfileScroll").classList.add("hidden"); $("channelManagementScreen").classList.remove("hidden"); $("channelManagementScreen").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.remove("hidden"); setChannelInfoEdit(true); };$("channelManagementBack").onclick=()=>{ $("channelManagementScreen").classList.add("hidden"); $("channelProfileScroll").classList.remove("hidden"); $("channelProfileScroll").appendChild($("channelInfoManagement")); $("channelInfoManagement").classList.add("hidden"); };$("channelProfileGearClose").onclick=()=>saveChannelProfileNow();
 $("channelInfoMembersManageBtn").onclick=()=>toggleChannelProfilePanel("channelInfoMembersManagePanel");$("channelInfoManageInvitesBtn").onclick=()=>toggleChannelProfilePanel("channelInfoInvitesPanel");
 
