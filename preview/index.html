@@ -831,13 +831,20 @@ async function renderMessages(rows,kind="group"){
 let messageSwipeStart=null,messageSwipeHandled=false;
 $("messages").addEventListener("pointerdown",e=>{
  const row=e.target.closest(".directMessageRow");const node=row?row.querySelector(".directMessage"):e.target.closest(".bubble,.postCard");
- if(!node||e.target.closest("button,a,input,video,audio")){messageSwipeStart=null;return;}
+ if(e.target.closest("button,a,input,video,audio")){messageSwipeStart=null;messageSwipeHandled=false;return;}
+ if(!node){messageSwipeStart=null;return;}
  messageSwipeStart={id:node.dataset.message,node,x:e.clientX,y:e.clientY,pointerId:e.pointerId};
 });
 $("messages").addEventListener("pointerup",e=>{
  const start=messageSwipeStart;messageSwipeStart=null;if(!start||start.pointerId!==e.pointerId)return;
  const dx=e.clientX-start.x,dy=e.clientY-start.y;
- if(dx < -65 && Math.abs(dy)<55){messageSwipeHandled=true;beginReplyFromMessage(start.node);}
+ if(dx < -65 && Math.abs(dy)<55){
+  messageSwipeHandled=true;
+  // A swipe may not generate a click on some mobile browsers. Never let its
+  // stale suppression flag swallow the next tap on a message action button.
+  setTimeout(()=>{messageSwipeHandled=false;},0);
+  beginReplyFromMessage(start.node);
+ }
 });
 $("messages").addEventListener("pointercancel",()=>{messageSwipeStart=null;});
 
@@ -970,7 +977,7 @@ $("attachmentMenu").onclick=e=>{const item=e.target.closest("[data-attach-kind]"
 document.addEventListener("click",e=>{if(!e.target.closest("#attachmentMenu,#attachMedia"))$("attachmentMenu")?.classList.add("hidden");});
 $("channelFileInput").onchange=async()=>{const file=$("channelFileInput").files?.[0];if(!file||!currentChat||!user)return;const selected=$("channelFileInput").dataset.attachKind;const valid=selected==="image"?file.type.startsWith("image/"):selected==="video"?file.type.startsWith("video/"):file.type.startsWith("audio/");if(!valid){note("نوع فایل انتخاب‌شده با گزینه پیوست سازگار نیست.",true);return;}if(file.size>100*1024*1024){note("حداکثر حجم فایل ۱۰۰ مگابایت است.",true);return;}const safeName=file.name.replace(/[^\\p{L}\\p{N}._-]/gu,"_").slice(0,100);const path=currentChat+"/"+user.id+"/"+Date.now()+"_"+safeName,btn=$("attachMedia");btn.disabled=true;try{const up=await sb.storage.from("cyrus-channel-media").upload(path,file,{contentType:file.type,upsert:false});if(up.error)throw up.error;const type=file.type.startsWith("image/")?"image":file.type.startsWith("video/")?"video":"audio";const ins=await sb.from("messages").insert({conversation_id:currentChat,sender_id:user.id,body:file.name,message_type:type,media_url:path,media_mime_type:file.type,media_size_bytes:file.size}).select("id").single();if(ins.error){await sb.storage.from("cyrus-channel-media").remove([path]);throw ins.error;}const rows=await fetchLatestRoomMessages(currentChat);await renderMessages(rows,currentChannelMeta?.kind||"group");note("رسانه ارسال شد.");}catch(error){note("ارسال فایل ناموفق بود: "+(error.message||error),true);}finally{btn.disabled=false;$("channelFileInput").value="";}};
 $("messages").onclick=async e=>{
- if(messageSwipeHandled){messageSwipeHandled=false;return;}
+ if(messageSwipeHandled){messageSwipeHandled=false;if(!e.target.closest("button,[data-action],[data-reaction]"))return;}
  const quote=e.target.closest("[data-jump-message]");
  if(quote){const targetId=quote.dataset.jumpMessage;const target=document.querySelector('#messages [data-message="'+CSS.escape(targetId)+'"]');if(!target){note("پیام اصلی در این گفتگو بارگذاری نشده است.",true);return;}target.scrollIntoView({behavior:"smooth",block:"center"});target.classList.remove("messageJumpHighlight");void target.offsetWidth;target.classList.add("messageJumpHighlight");setTimeout(()=>target.classList.remove("messageJumpHighlight"),1800);return;}
  const reaction=e.target.closest("[data-reaction]");
