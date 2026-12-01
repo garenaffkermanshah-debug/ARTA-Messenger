@@ -1236,7 +1236,7 @@ $("channelQuickMenu").onclick=async e=>{
   note(muted?"صدای کانال فعال شد.":"کانال بی‌صدا شد.");return;
  }
  if(action==="search"){
-  $("chatView").classList.add("search-open");$("messageSearch").value="";$("messageSearch").focus();return;
+  $("chatView").classList.add("search-open");$("messageSearchBar").classList.remove("hidden");$("messageSearch").value="";$("messageSearch").focus();return;
  }
  if(action==="leave"){
   if(!confirm("از این کانال خارج می‌شوی. ادامه می‌دهی؟"))return;
@@ -1255,7 +1255,7 @@ $("channelQuickMenu").onclick=async e=>{
   note("گزارش کانال با لینک و متن آن به سرور ارسال شد.");return;
  }
 };
-function applyMessageSearch(){const q=$("messageSearch").value.trim().toLocaleLowerCase();const nodes=document.querySelectorAll("#messages .bubble,#messages .postCard");let first=null;nodes.forEach(el=>{const match=!q||el.textContent.toLocaleLowerCase().includes(q);el.style.display=match?"":"none";if(q&&match&&!first)first=el;});if(first&&q)first.scrollIntoView({block:"center",behavior:"smooth"});}
+function applyMessageSearch(){const q=$("messageSearch").value.trim().toLocaleLowerCase();const nodes=document.querySelectorAll("#messages .postCard,#messages .directMessageRow,#messages > .bubble");let first=null;nodes.forEach(el=>{const match=!q||el.textContent.toLocaleLowerCase().includes(q);el.style.display=match?"":"none";if(q&&match&&!first)first=el;});if(first&&q)first.scrollIntoView({block:"center",behavior:"smooth"});}
 function closeMessageSearch(){$("chatView").classList.remove("search-open");$("messageSearchBar").classList.add("hidden");$("messageSearch").value="";document.querySelectorAll("#messages .bubble,#messages .postCard,#messages .directMessageRow").forEach(x=>x.style.display="");}
 $("messageSearch").addEventListener("input",applyMessageSearch);$("messageSearch").addEventListener("keydown",e=>{if(e.key==="Escape")closeMessageSearch();});$("closeMessageSearch").onclick=closeMessageSearch;
 
@@ -1762,7 +1762,7 @@ $("directChatQuickMenu").onclick=async e=>{
   note(muted?"اعلان‌های این گفتگو فعال شد.":"این گفتگو بی‌صدا شد.");return;
  }
  if(action==="search"){
-  $("chatView").classList.add("search-open");$("messageSearch").value="";$("messageSearch").placeholder="جستجو در پیام‌های این گفتگو";$("messageSearch").focus();return;
+  $("chatView").classList.add("search-open");$("messageSearchBar").classList.remove("hidden");$("messageSearch").value="";$("messageSearch").placeholder="جستجو در پیام‌های این گفتگو";$("messageSearch").focus();return;
  }
  if(action==="clear"){
   if(!confirm("تاریخچه این گفتگوی خصوصی فقط از این دستگاه پاک شود؟ پیام‌ها برای طرف مقابل حذف نمی‌شوند."))return;
