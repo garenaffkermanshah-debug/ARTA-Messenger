@@ -9,6 +9,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>CYRUS | محیط آزمایش آنلاین</title>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/tus-js-client@4/dist/tus.min.js"></script>
 <style>
 :root{color-scheme:dark;--bg:#090b10;--panel:#141820;--gold:#c9a76a;--text:#f4f1e9;--muted:#9299a5;--line:#28303b;--red:#ff7777}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#303544 0,#090b10 65%);color:var(--text);font-family:Tahoma,Arial,sans-serif;min-height:100vh;padding-bottom:82px}
@@ -1115,6 +1116,36 @@ $("sendMessage").onclick=async()=>{
 };
 
 
+async function uploadChannelMediaResumable(file,path,mime,onProgress){
+ const sessionResult=await sb.auth.getSession();
+ if(sessionResult.error)throw sessionResult.error;
+ const accessToken=sessionResult.data?.session?.access_token;
+ if(!accessToken)throw new Error("نشست کاربری منقضی شده؛ دوباره وارد حساب شو.");
+ if(!window.tus?.Upload){
+  const fallback=await sb.storage.from("cyrus-channel-media").upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
+  if(fallback.error)throw fallback.error;
+  return fallback.data;
+ }
+ const endpoint="https://sarngxtkibkfxbchymvo.storage.supabase.co/storage/v1/upload/resumable";
+ return await new Promise((resolve,reject)=>{
+  const upload=new window.tus.Upload(file,{
+   endpoint,
+   retryDelays:[0,3000,5000,10000,20000],
+   headers:{authorization:"Bearer "+accessToken,apikey:SUPABASE_KEY,"x-upsert":"false"},
+   uploadDataDuringCreation:true,
+   removeFingerprintOnSuccess:true,
+   chunkSize:6*1024*1024,
+   metadata:{bucketName:"cyrus-channel-media",objectName:path,contentType:mime,cacheControl:"3600"},
+   onError:error=>reject(error),
+   onProgress:(uploaded,total)=>{if(onProgress)onProgress(uploaded,total);},
+   onSuccess:()=>resolve({path})
+  });
+  upload.findPreviousUploads().then(previous=>{
+   if(previous.length)upload.resumeFromPreviousUpload(previous[0]);
+   upload.start();
+  }).catch(reject);
+ });
+}
 let pendingAttachment=null,attachmentPreviewUrl=null;
 function closeAttachmentMenus(){$("attachmentMenu").classList.add("hidden");$("attachmentSourceMenu").classList.add("hidden");}
 function openAttachmentConfirm(details){$("attachmentConfirmDetails").innerHTML=details;$("attachmentConfirmOverlay").classList.remove("hidden");}
@@ -1152,8 +1183,8 @@ $("confirmAttachmentSend").onclick=async()=>{
    uploadedPath=item.conversationId+"/"+item.userId+"/"+Date.now()+"_"+crypto.randomUUID().replace(/-/g,"")+"."+ext;
    stage="آپلود فایل روی سرور";
    showStatus("مرحله ۱ از ۲: در حال بارگذاری فایل...");
-   const up=await sb.storage.from("cyrus-channel-media").upload(uploadedPath,file,{contentType:mime,upsert:false});
-   if(up.error)throw up.error;
+   item.uploadPath=item.uploadPath||uploadedPath;uploadedPath=item.uploadPath;
+   await uploadChannelMediaResumable(file,uploadedPath,mime,(sent,total)=>showStatus("مرحله ۱ از ۲: بارگذاری "+Math.round(sent/total*100)+"٪..."));
    stage="ثبت پیام در پایگاه داده";
    showStatus("مرحله ۲ از ۲: فایل بارگذاری شد؛ در حال ثبت پیام...");
    const type=item.kind;
@@ -1161,7 +1192,7 @@ $("confirmAttachmentSend").onclick=async()=>{
    if(ins.error){
     const cleanup=await sb.storage.from("cyrus-channel-media").remove([uploadedPath]);
     if(cleanup.error)console.warn("CYRUS attachment cleanup failed:",cleanup.error);
-    uploadedPath=null;
+    uploadedPath=null;item.uploadPath=null;
     throw ins.error;
    }
   }
