@@ -478,6 +478,11 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
 });
 let pendingRoomInvite=null,pendingAuthEmail="";let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
+async function fetchLatestRoomMessages(conversationId){
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",conversationId).is("deleted_at",null).order("created_at",{ascending:false}).limit(100);
+ if(error)throw error;
+ return (data||[]).reverse();
+}
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
 document.addEventListener("click",function(event){
  const target=event.target;
@@ -610,14 +615,22 @@ async function openChat(id){
  const isMember=!!mine.data;$("joinRoomBar").classList.toggle("hidden",isMember||kind==="direct");$("joinRoomNow").onclick=async()=>{let r;if(pendingRoomInvite?.room?.conversation_id===id){const src=pendingRoomInvite;r=src.type==="token"?await sb.rpc("cyrus_join_room_invite",{p_token:src.token}):await sb.rpc("cyrus_join_room_by_username",{p_username:src.username,p_is_private:src.is_private});}else{r=await sb.from("conversation_members").insert({conversation_id:id,user_id:user.id,role:"member"});}if(r.error&&r.error.code!=="23505"){note("عضویت ناموفق بود: "+r.error.message,true);return;}pendingRoomInvite=null;await refresh();await openChat(id);note("عضویت انجام شد.");};$("composer").classList.toggle("hidden",!canPost||!isMember);$("attachMedia").classList.toggle("hidden",kind!=="channel"||!canPost||!isMember);$("composerHint").textContent=canPost?"":"این کانال فقط برای انتشار مدیران است؛ امکان ارسال برای اعضا غیرفعال است.";
  $("messageText").placeholder=kind==="channel"?"انتشار اطلاع‌رسانی...":kind==="group"?"پیام برای اعضای گروه...":"پیامت را بنویس...";
  document.body.classList.add("chat-open");$("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
- if(mine.data){const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(error)throw error;await renderMessages(data||[],kind);if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
+ if(mine.data){const messages=await fetchLatestRoomMessages(id);await renderMessages(messages,kind);if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
  if(chatChannel)await sb.removeChannel(chatChannel);
- const reloadRoom=async()=>{const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",id).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");if(!r.error)await renderMessages(r.data||[],kind)};
+ let reloadTimer=null,reloadBusy=false,reloadQueued=false;
+ const reloadRoom=()=>{
+  if(reloadTimer)clearTimeout(reloadTimer);
+  reloadTimer=setTimeout(async()=>{
+   if(currentChat!==id)return;
+   if(reloadBusy){reloadQueued=true;return;}
+   reloadBusy=true;
+   try{const rows=await fetchLatestRoomMessages(id);if(currentChat===id)await renderMessages(rows,kind);}
+   catch(error){note("به‌روزرسانی گفتگو ناموفق بود: "+(error.message||error),true);}
+   finally{reloadBusy=false;if(reloadQueued){reloadQueued=false;reloadRoom();}}
+  },350);
+ };
  chatChannel=sb.channel("cyrus-chat-"+id)
  .on("postgres_changes",{event:"*",schema:"public",table:"messages",filter:"conversation_id=eq."+id},reloadRoom)
- .on("postgres_changes",{event:"*",schema:"public",table:"message_reactions"},reloadRoom)
- .on("postgres_changes",{event:"*",schema:"public",table:"channel_comments"},reloadRoom)
- .on("postgres_changes",{event:"*",schema:"public",table:"channel_poll_votes"},reloadRoom)
  .subscribe();
 }
 let replyToId=null;
@@ -796,9 +809,8 @@ $("messages").onclick=async e=>{
   try{
    const {error}=await sb.rpc("cyrus_toggle_message_reaction",{p_message_id:card.dataset.message,p_emoji:reaction.dataset.reaction});
    if(error)throw error;
-   const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",currentChat).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");
-   if(r.error)throw r.error;
-   await renderMessages(r.data||[],currentChannelMeta?.kind||"channel");
+   const rows=await fetchLatestRoomMessages(currentChat);
+   await renderMessages(rows,currentChannelMeta?.kind||"channel");
   }catch(error){note("ثبت واکنش ناموفق بود: "+(error.message||error),true);reaction.disabled=false;}
   return;
  }
