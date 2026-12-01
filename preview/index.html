@@ -1019,7 +1019,62 @@ $("attachmentMenu").onclick=e=>{const item=e.target.closest("[data-attach-kind]"
 $("attachmentSourceMenu").onclick=e=>{const item=e.target.closest("[data-attach-source]");if(!item)return;const source=item.dataset.attachSource,kind=$("attachmentSourceMenu").dataset.attachKind;closeAttachmentMenus();const input=$("channelFileInput");input.value="";input.accept=kind==="image"?"image/*":"video/*";if(source==="camera")input.setAttribute("capture","environment");else input.removeAttribute("capture");input.dataset.attachKind=kind;input.click();};
 $("channelFileInput").onchange=()=>{const file=$("channelFileInput").files?.[0];const kind=$("channelFileInput").dataset.attachKind;if(file)prepareAttachmentFile(file,kind);};
 $("cancelAttachmentConfirm").onclick=clearAttachmentConfirm;$("cancelAttachmentSend").onclick=clearAttachmentConfirm;
-$("confirmAttachmentSend").onclick=async()=>{const item=pendingAttachment;if(!item)return;const btn=$("confirmAttachmentSend");btn.disabled=true;btn.textContent="در حال ارسال...";try{if(item.kind==="location"){const body="موقعیت مکانی من\nhttps://www.google.com/maps?q="+item.lat+","+item.lon;const ins=await sb.from("messages").insert({conversation_id:item.conversationId,sender_id:item.userId,body,message_type:"location"});if(ins.error)throw ins.error;}else{const file=item.file,rawExt=(file.name.match(/\.([a-z0-9]{2,8})$/i)||[])[1]?.toLowerCase()||"",ext=(rawExt||({image:"jpg",video:"mp4",audio:"mp3"}[item.kind]||"bin")).replace(/[^a-z0-9]/g,""),detectedMime=(file.type||"").toLowerCase(),mime=detectedMime.startsWith(item.kind+"/")?detectedMime:item.kind==="video"?(ext==="mov"?"video/quicktime":ext==="3gp"||ext==="3gpp"?"video/3gpp":ext==="webm"?"video/webm":"video/mp4"):item.kind==="audio"?(ext==="m4a"?"audio/mp4":ext==="aac"?"audio/aac":ext==="wav"?"audio/wav":ext==="ogg"||ext==="oga"?"audio/ogg":"audio/mpeg"):(ext==="png"?"image/png":ext==="webp"?"image/webp":ext==="gif"?"image/gif":"image/jpeg"),path=item.conversationId+"/"+item.userId+"/"+Date.now()+"_"+crypto.randomUUID().replace(/-/g,"")+"."+ext;const up=await sb.storage.from("cyrus-channel-media").upload(path,file,{contentType:mime,upsert:false});if(up.error)throw up.error;const type=item.kind;const ins=await sb.from("messages").insert({conversation_id:item.conversationId,sender_id:item.userId,body:(type==="image"||type==="video")?"":"فایل صوتی",message_type:type,media_url:path,media_mime_type:mime,media_size_bytes:file.size});if(ins.error){await sb.storage.from("cyrus-channel-media").remove([path]);throw ins.error;}}const sameChat=currentChat===item.conversationId;clearAttachmentConfirm();if(sameChat){const rows=await fetchLatestRoomMessages(item.conversationId);await renderMessages(rows,currentChannelMeta?.kind||"group");}note(item.kind==="location"?"موقعیت مکانی ارسال شد.":"رسانه ارسال شد.");}catch(error){note("ارسال ناموفق بود: "+(error.message||error)+"؛ اگر مشکل ادامه داشت، نوع فایل یا اتصال را بررسی کن.",true);}finally{btn.disabled=false;btn.textContent="ارسال";}};
+$("confirmAttachmentSend").onclick=async()=>{
+ const item=pendingAttachment;if(!item)return;
+ const btn=$("confirmAttachmentSend");
+ let stage="آماده‌سازی ارسال",uploadedPath=null;
+ const showStatus=(message,bad=false)=>{
+  let status=$("attachmentSendStatus");
+  if(!status){status=document.createElement("p");status.id="attachmentSendStatus";status.setAttribute("role","status");status.setAttribute("aria-live","polite");status.style.cssText="margin:12px 0 0;padding:10px;border-radius:10px;background:#263947;color:#f0c879;font-size:12px;line-height:1.8;direction:rtl;overflow-wrap:anywhere";$("attachmentConfirmDetails").appendChild(status);}
+  status.textContent=message;status.style.color=bad?"#ff9999":"#f0c879";
+ };
+ btn.disabled=true;btn.textContent="در حال ارسال...";
+ showStatus("در حال آماده‌سازی...");
+ try{
+  if(item.kind==="location"){
+   stage="ثبت موقعیت مکانی";
+   const body="موقعیت مکانی من\nhttps://www.google.com/maps?q="+item.lat+","+item.lon;
+   const ins=await sb.from("messages").insert({conversation_id:item.conversationId,sender_id:item.userId,body,message_type:"location"});
+   if(ins.error)throw ins.error;
+  }else{
+   const file=item.file;
+   if(!file)throw new Error("فایل انتخاب‌شده در دسترس نیست؛ دوباره فایل را انتخاب کن.");
+   const rawExt=(file.name.match(/\.([a-z0-9]{2,8})$/i)||[])[1]?.toLowerCase()||"";
+   const ext=(rawExt||({image:"jpg",video:"mp4",audio:"mp3"}[item.kind]||"bin")).replace(/[^a-z0-9]/g,"");
+   const detectedMime=(file.type||"").toLowerCase();
+   const mime=detectedMime.startsWith(item.kind+"/")?detectedMime:item.kind==="video"?(ext==="mov"?"video/quicktime":ext==="3gp"||ext==="3gpp"?"video/3gpp":ext==="webm"?"video/webm":"video/mp4"):item.kind==="audio"?(ext==="m4a"?"audio/mp4":ext==="aac"?"audio/aac":ext==="wav"?"audio/wav":ext==="ogg"||ext==="oga"?"audio/ogg":"audio/mpeg"):(ext==="png"?"image/png":ext==="webp"?"image/webp":ext==="gif"?"image/gif":"image/jpeg");
+   uploadedPath=item.conversationId+"/"+item.userId+"/"+Date.now()+"_"+crypto.randomUUID().replace(/-/g,"")+"."+ext;
+   stage="آپلود فایل روی سرور";
+   showStatus("مرحله ۱ از ۲: در حال بارگذاری فایل...");
+   const up=await sb.storage.from("cyrus-channel-media").upload(uploadedPath,file,{contentType:mime,upsert:false});
+   if(up.error)throw up.error;
+   stage="ثبت پیام در پایگاه داده";
+   showStatus("مرحله ۲ از ۲: فایل بارگذاری شد؛ در حال ثبت پیام...");
+   const type=item.kind;
+   const ins=await sb.from("messages").insert({conversation_id:item.conversationId,sender_id:item.userId,body:(type==="image"||type==="video")?"":"فایل صوتی",message_type:type,media_url:uploadedPath,media_mime_type:mime,media_size_bytes:file.size});
+   if(ins.error){
+    const cleanup=await sb.storage.from("cyrus-channel-media").remove([uploadedPath]);
+    if(cleanup.error)console.warn("CYRUS attachment cleanup failed:",cleanup.error);
+    uploadedPath=null;
+    throw ins.error;
+   }
+  }
+  const sameChat=currentChat===item.conversationId;
+  clearAttachmentConfirm();
+  if(sameChat){
+   try{const rows=await fetchLatestRoomMessages(item.conversationId);await renderMessages(rows,currentChannelMeta?.kind||"group");}
+   catch(refreshError){console.error("CYRUS attachment sent but chat refresh failed:",refreshError);note("فایل ارسال شد؛ اما تازه‌سازی گفتگو ناموفق بود. یک‌بار گفتگو را دوباره باز کن.",true);return;}
+  }
+  note(item.kind==="location"?"موقعیت مکانی ارسال شد.":"رسانه ارسال شد.");
+ }catch(error){
+  console.error("CYRUS attachment send failed at "+stage+":",error);
+  const detail=error?.message||error?.details||error?.hint||String(error);
+  showStatus("خطا در مرحله «"+stage+"»: "+detail,true);
+  note("ارسال ناموفق بود؛ جزئیات خطا داخل پنجره ارسال نمایش داده شد.",true);
+ }finally{
+  btn.disabled=false;btn.textContent="ارسال";
+ }
+};
 $("attachmentSourceMenu").insertAdjacentHTML("beforeend",'<button type="button" data-attach-source="gallery"><span>🖼️</span><small>گالری</small></button><button type="button" data-attach-source="camera"><span>📷</span><small>دوربین</small></button>');
 document.addEventListener("click",e=>{if(!e.target.closest("#attachmentMenu,#attachmentSourceMenu,#attachMedia"))closeAttachmentMenus();});
 $("messages").onclick=async e=>{
