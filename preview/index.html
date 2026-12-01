@@ -947,7 +947,8 @@ $("sendMessage").onclick=async()=>{
   $("messageText").value="";clearReplyPreview();
   let rows=null,refreshError=null;
   try{rows=await fetchLatestRoomMessages(conversationId);}catch(error){refreshError=error;}
-  if(!rows&&previousRows){rows=[...previousRows.filter(x=>x.id!==data.id),data];}
+  if(!rows)rows=previousRows||[];
+  if(!rows.some(x=>x.id===data.id))rows=[...rows,data];
   if(currentChat===conversationId&&rows){
    try{await renderMessages(rows,meta.data.kind);}catch(error){console.error("Message was saved but rendering failed",error);refreshError=refreshError||error;}
   }
