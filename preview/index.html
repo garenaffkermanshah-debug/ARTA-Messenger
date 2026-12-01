@@ -890,9 +890,9 @@ async function decodeAvatarFile(file){
  let source=file;
  if(isHeic){const convert=await loadHeicConverter();source=await convert({blob:file,toType:"image/jpeg",quality:0.9});if(Array.isArray(source))source=source[0];}
  if(typeof createImageBitmap==="function"){try{return await createImageBitmap(source)}catch(_){}}
- const url=URL.createObjectURL(source);
- try{const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("مرورگر نتوانست این فرمت تصویر را باز کند. لطفاً تصویر دیگری انتخاب کن."));image.src=url});return {width:img.naturalWidth,height:img.naturalHeight,drawTarget:img,close(){}}}
- finally{URL.revokeObjectURL(url)}
+ const dataUrl=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=()=>reject(new Error("خواندن فایل تصویر ناموفق بود."));reader.readAsDataURL(source)});
+ const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>{if(image.naturalWidth&&image.naturalHeight)resolve(image);else reject(new Error("ابعاد تصویر قابل خواندن نیست."))};image.onerror=()=>reject(new Error("این فایل تصویر با مرورگر گوشی سازگار نیست. لطفاً از گالری نسخه JPG یا PNG آن را انتخاب کن."));image.src=dataUrl});
+ return {width:img.naturalWidth,height:img.naturalHeight,drawTarget:img,close(){}}
 }
 async function compressProfileAvatar(file){
  if(!file||(!/^image\//i.test(file.type||"")&&!/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name||"")))throw new Error("لطفاً یک فایل تصویری معتبر انتخاب کن.");
