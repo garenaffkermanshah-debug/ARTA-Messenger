@@ -661,7 +661,7 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   storage:window.localStorage
  }
 });
-let pendingRoomInvite=null,pendingAuthEmail="",pendingProfileAvatarFile=null,profileAvatarPreviewUrl=null,pendingMfaFactorId=null,pendingMfaChallengeId=null,pendingMfaEnrollFactorId=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
+let pendingRoomInvite=null,pendingAuthEmail="",pendingProfileAvatarFile=null,profileAvatarPreviewUrl=null,pendingMfaFactorId=null,pendingMfaChallengeId=null,pendingMfaEnrollFactorId=null;let user=null,profile=null,currentChat=null,chatChannel=null,chatListChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
 async function fetchLatestRoomMessages(conversationId){
  const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",conversationId).is("deleted_at",null).order("created_at",{ascending:true});
@@ -972,7 +972,7 @@ $("messages").addEventListener("pointerup",e=>{
 });
 $("messages").addEventListener("pointercancel",()=>{messageSwipeStart=null;});
 
-async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();await updateMyPresence();startPresenceHeartbeat();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
+async function refresh(){note("در حال دریافت اطلاعات...");try{await ensureProfile();if(chatListChannel)await sb.removeChannel(chatListChannel);chatListChannel=sb.channel("cyrus-chat-list-"+user.id).on("postgres_changes",{event:"INSERT",schema:"public",table:"messages"},payload=>{if(payload?.new?.sender_id!==user.id)loadChats().catch(error=>console.warn("Unread chat list refresh failed",error));}).subscribe();await updateMyPresence();startPresenceHeartbeat();const cfg=await sb.from("app_config").select("config").eq("id","global").maybeSingle();if(!cfg.error)appConfig=cfg.data?.config||{};await Promise.all([loadPeople(),loadChats()]);if(appConfig.maintenance)note("برنامه موقتاً در حالت تعمیر است.");else note("اتصال آنلاین برقرار است.");}catch(e){note(e.message||"خطا در دریافت اطلاعات",true)}}
 function normalizeDigits(value){return value.replace(/[۰-۹٠-٩]/g,d=>{const p="۰۱۲۳۴۵۶۷۸۹".indexOf(d);return String(p>=0?p:"٠١٢٣٤٥٦٧٨٩".indexOf(d));});}
 $("authBtn").onclick=async()=>{
  const btn=$("authBtn");if(btn.disabled)return;btn.disabled=true;btn.textContent="لطفاً صبر کن...";note("");
