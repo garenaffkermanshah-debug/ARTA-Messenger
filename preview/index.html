@@ -298,6 +298,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <h2 id="authTitle">ورود با ایمیل</h2><p class="tag">برای آزمایش کاربران و گفتگوها، با حساب آزمایشی وارد شو.</p>
 <input id="email" type="email" placeholder="آدرس ایمیل" autocomplete="email">
 <div id="otpArea" class="hidden"><input id="otp" inputmode="numeric" maxlength="6" placeholder="کد شش‌رقمی ایمیل"></div>
+<div id="mfaLoginArea" class="hidden"><p class="tag">تأیید دومرحله‌ای فعال است. کد شش‌رقمی برنامه Authenticator را وارد کن.</p><input id="mfaLoginCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="کد برنامه تأییدکننده"><button id="mfaLoginVerify" type="button">تأیید دومرحله‌ای و ورود</button></div>
 <div class="row"><button id="authBtn">ارسال کد ورود</button><button id="editEmail" class="secondary hidden">ویرایش ایمیل</button></div><p id="authNotice" role="status" aria-live="polite" class="tag"></p>
 </section>
 <section id="app" class="hidden">
@@ -335,8 +336,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 <div class="settingsSubpage hidden" id="settingsPrivacy">
 <div class="settingsSubhead"><button type="button" class="secondary" data-settings-back>‹ بازگشت</button><h3>حریم خصوصی و امنیت</h3></div>
 <h4>امنیت</h4>
-<div class="settingsRow"><span>تأیید دو مرحله‌ای</span><select data-pref="twoStep"><option value="off">غیرفعال</option><option value="on">فعال</option></select></div>
-<div class="settingsRow"><span>حذف خودکار پیام‌ها</span><select data-pref="autoDelete"><option value="off">غیرفعال</option><option value="1d">پس از ۱ روز</option><option value="1w">پس از ۱ هفته</option><option value="1m">پس از ۱ ماه</option></select></div>
+<div class="settingsRow settingsStack"><span>تأیید دومرحله‌ای با برنامه Authenticator</span><small id="mfaStatus" class="settingsHint">در حال بررسی وضعیت...</small><button id="mfaSetupButton" type="button" class="secondary">راه‌اندازی تأیید دومرحله‌ای</button><div id="mfaSetupPanel" class="hidden"><p class="settingsHint">QR را با Google Authenticator، Microsoft Authenticator یا برنامه مشابه اسکن کن. کلید دستی را در جای امن نگه دار.</p><img id="mfaQr" alt="QR code for authenticator" style="display:block;width:190px;height:190px;max-width:100%;margin:12px auto;background:#fff;padding:8px;border-radius:10px"><small>کلید دستی:</small><code id="mfaSecret" style="display:block;direction:ltr;overflow-wrap:anywhere;padding:10px;background:#0d1118;border-radius:8px"></code><input id="mfaSetupCode" inputmode="numeric" maxlength="6" placeholder="کد شش‌رقمی برنامه Authenticator"><button id="mfaVerifySetup" type="button">تأیید کد و فعال‌سازی</button><button id="mfaCancelSetup" type="button" class="secondary">انصراف</button></div><button id="mfaDisableButton" type="button" class="secondary hidden">غیرفعال‌کردن تأیید دومرحله‌ای</button></div>
 <div class="settingsRow"><span>قفل با گذرواژه</span><select data-pref="passcode"><option value="off">غیرفعال</option><option value="on">فعال</option></select></div>
 <div class="settingsRow settingsNav" data-settings-action="blocked"><span>کاربران مسدودشده</span><b>مشاهده ›</b></div>
 <div class="settingsRow settingsNav" data-settings-action="sessions"><span>نشست‌های فعال</span><b>مدیریت ›</b></div>
@@ -485,7 +485,7 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
   storage:window.localStorage
  }
 });
-let pendingRoomInvite=null,pendingAuthEmail="",pendingProfileAvatarFile=null,profileAvatarPreviewUrl=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
+let pendingRoomInvite=null,pendingAuthEmail="",pendingProfileAvatarFile=null,profileAvatarPreviewUrl=null,pendingMfaFactorId=null,pendingMfaChallengeId=null,pendingMfaEnrollFactorId=null;let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
 async function fetchLatestRoomMessages(conversationId){
  const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",conversationId).is("deleted_at",null).order("created_at",{ascending:true});
@@ -510,11 +510,60 @@ function notifyIncomingMessage(message,kind){try{if(!message||!user||!notificati
 $("enableDeviceNotifications")?.addEventListener("click",async()=>{if(!("Notification"in window)){note("این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.",true);return;}try{const permission=await Notification.requestPermission();const status=$("deviceNotificationStatus");if(status)status.textContent=permission==="granted"?"اعلان دستگاه فعال است؛ فقط هنگام بازبودن برنامه و دریافت پیام جدید در گفتگوی باز اعلان می‌آید.":permission==="denied"?"اجازه اعلان رد شده است؛ از تنظیمات مرورگر آن را فعال کن.":"اجازه اعلان داده نشد.";note(permission==="granted"?"اعلان دستگاه فعال شد.":"اجازه اعلان فعال نشد.",permission!=="granted");}catch(err){note("فعال‌سازی اعلان ناموفق بود: "+(err.message||err),true);}});
 
 function resetAuthForm(){
- $("email").disabled=false;$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");
+ $("mfaLoginArea")?.classList.add("hidden");$("email").classList.remove("hidden");$("authBtn").classList.remove("hidden");$("email").disabled=false;$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");
  $("otp").value="";$("authTitle").textContent="ورود با ایمیل";$("authBtn").textContent="ارسال کد ورود";$("authBtn").disabled=false;pendingAuthEmail="";
 }
 function showAuth(){resetAuthForm();$("auth")?.classList.remove("hidden");$("app")?.classList.add("hidden");}
-function showApp(){ $("auth")?.classList.add("hidden");$("app")?.classList.remove("hidden");const account=$("account");if(account)account.textContent=user?.email||"";settingsEmailRefresh();loadLocalSettings();loadAccountSettings();if(localStorage.getItem(passcodeStorageKey()))lockAppForPasscode();else if(localStorage.getItem("cyrus_pref_passcode")==="on"){localStorage.setItem("cyrus_pref_passcode","off");const p=document.querySelector('[data-pref="passcode"]');if(p)p.value="off";} }
+function showApp(){ $("auth")?.classList.add("hidden");$("app")?.classList.remove("hidden");const account=$("account");if(account)account.textContent=user?.email||"";settingsEmailRefresh();loadLocalSettings();loadAccountSettings();refreshMfaSettings();if(localStorage.getItem(passcodeStorageKey()))lockAppForPasscode();else if(localStorage.getItem("cyrus_pref_passcode")==="on"){localStorage.setItem("cyrus_pref_passcode","off");const p=document.querySelector('[data-pref="passcode"]');if(p)p.value="off";} }
+async function startMfaLogin(sessionUser){
+ const assurance=await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+ if(assurance.error)throw assurance.error;
+ if(assurance.data?.currentLevel!=="aal1"||assurance.data?.nextLevel!=="aal2")return false;
+ const factors=await sb.auth.mfa.listFactors();if(factors.error)throw factors.error;
+ const factor=(factors.data?.totp||[]).find(x=>x.status==="verified");
+ if(!factor)throw new Error("برای این حساب عامل تأیید دومرحله‌ای معتبر پیدا نشد؛ از پشتیبانی کمک بگیر.");
+ const challenge=await sb.auth.mfa.challenge({factorId:factor.id});if(challenge.error)throw challenge.error;
+ pendingMfaFactorId=factor.id;pendingMfaChallengeId=challenge.data.id;
+ $("auth").classList.remove("hidden");$("app").classList.add("hidden");
+ $("email").classList.add("hidden");$("otpArea").classList.add("hidden");$("authBtn").classList.add("hidden");$("editEmail").classList.add("hidden");
+ $("mfaLoginArea").classList.remove("hidden");$("authTitle").textContent="تأیید دومرحله‌ای";$("mfaLoginCode").value="";$("mfaLoginCode").focus();
+ note("کد برنامه Authenticator را وارد کن تا ورود کامل شود.");return true;
+}
+async function completeMfaLogin(){
+ const code=normalizeDigits($("mfaLoginCode").value.trim()).replace(/\s/g,"");
+ if(!/^\d{6}$/.test(code))throw new Error("کد باید دقیقاً ۶ رقم باشد.");
+ if(!pendingMfaFactorId||!pendingMfaChallengeId)throw new Error("درخواست تأیید منقضی شده؛ دوباره وارد شو.");
+ const result=await sb.auth.mfa.verify({factorId:pendingMfaFactorId,challengeId:pendingMfaChallengeId,code});if(result.error)throw result.error;
+ const session=await sb.auth.getSession();if(session.error)throw session.error;if(!session.data?.session?.user)throw new Error("نشست تأییدشده پیدا نشد.");
+ user=session.data.session.user;pendingMfaFactorId=null;pendingMfaChallengeId=null;
+ $("email").classList.remove("hidden");$("authBtn").classList.remove("hidden");showApp();note("تأیید دومرحله‌ای موفق بود؛ در حال بارگذاری حساب...");
+ await ensureProfile();await refresh();await processInviteParam();
+}
+async function refreshMfaSettings(){
+ const status=$("mfaStatus");if(!status||!user)return;
+ try{const r=await sb.auth.mfa.listFactors();if(r.error)throw r.error;const active=(r.data?.totp||[]).filter(x=>x.status==="verified");
+ status.textContent=active.length?"تأیید دومرحله‌ای فعال است.":"تأیید دومرحله‌ای غیرفعال است.";
+ $("mfaSetupButton").classList.toggle("hidden",active.length>0);$("mfaDisableButton").classList.toggle("hidden",active.length===0);
+ }catch(e){status.textContent="وضعیت قابل دریافت نیست: "+(e.message||e);}
+}
+async function beginMfaEnrollment(){
+ try{
+  const existing=await sb.auth.mfa.listFactors();if(existing.error)throw existing.error;
+  for(const factor of (existing.data?.all||[]).filter(x=>x.status==="unverified")){const removed=await sb.auth.mfa.unenroll({factorId:factor.id});if(removed.error)console.warn("Could not remove stale MFA factor",removed.error);}
+  const enrolled=await sb.auth.mfa.enroll({factorType:"totp",friendlyName:"CYRUS Authenticator"});if(enrolled.error)throw enrolled.error;
+  pendingMfaEnrollFactorId=enrolled.data.id;const qr=enrolled.data.totp.qr_code;
+  $("mfaQr").src=String(qr).startsWith("data:")?qr:"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(qr);
+  $("mfaSecret").textContent=enrolled.data.totp.secret;$("mfaSetupPanel").classList.remove("hidden");$("mfaSetupCode").value="";note("QR را اسکن کن و کد برنامه را وارد کن.");
+ }catch(e){note("راه‌اندازی تأیید دومرحله‌ای ناموفق بود: "+(e.message||e),true);}
+}
+$("mfaSetupButton")?.addEventListener("click",beginMfaEnrollment);
+$("mfaCancelSetup")?.addEventListener("click",async()=>{$("mfaSetupPanel").classList.add("hidden");if(pendingMfaEnrollFactorId){try{await sb.auth.mfa.unenroll({factorId:pendingMfaEnrollFactorId});}catch(_){}}pendingMfaEnrollFactorId=null;$("mfaQr").removeAttribute("src");$("mfaSecret").textContent="";});
+$("mfaVerifySetup")?.addEventListener("click",async()=>{const btn=$("mfaVerifySetup");btn.disabled=true;try{const code=normalizeDigits($("mfaSetupCode").value.trim());if(!/^\d{6}$/.test(code))throw new Error("کد باید دقیقاً ۶ رقم باشد.");if(!pendingMfaEnrollFactorId)throw new Error("فرایند راه‌اندازی منقضی شده؛ دوباره شروع کن.");const ch=await sb.auth.mfa.challenge({factorId:pendingMfaEnrollFactorId});if(ch.error)throw ch.error;const v=await sb.auth.mfa.verify({factorId:pendingMfaEnrollFactorId,challengeId:ch.data.id,code});if(v.error)throw v.error;pendingMfaEnrollFactorId=null;$("mfaSetupPanel").classList.add("hidden");$("mfaQr").removeAttribute("src");$("mfaSecret").textContent="";await refreshMfaSettings();note("تأیید دومرحله‌ای فعال شد. از این پس ورود به کد برنامه Authenticator نیاز دارد.");}catch(e){note("فعال‌سازی انجام نشد: "+(e.message||e),true);}finally{btn.disabled=false;}});
+$("mfaDisableButton")?.addEventListener("click",async()=>{if(!confirm("با غیرفعال‌کردن تأیید دومرحله‌ای، ورودهای بعدی فقط با کد ایمیل انجام می‌شوند. ادامه می‌دهی؟"))return;try{const r=await sb.auth.mfa.listFactors();if(r.error)throw r.error;const factor=(r.data?.totp||[]).find(x=>x.status==="verified");if(!factor)throw new Error("عامل فعال پیدا نشد.");const removed=await sb.auth.mfa.unenroll({factorId:factor.id});if(removed.error)throw removed.error;await sb.auth.refreshSession();await refreshMfaSettings();note("تأیید دومرحله‌ای غیرفعال شد.");}catch(e){note("غیرفعال‌سازی ناموفق بود: "+(e.message||e)+"؛ برای حذف عامل باید نشست در سطح امنیتی دومرحله‌ای باشد.",true);}});
+$("mfaLoginVerify")?.addEventListener("click",async()=>{const btn=$("mfaLoginVerify");btn.disabled=true;try{await completeMfaLogin();}catch(e){note("کد دومرحله‌ای پذیرفته نشد: "+(e.message||e),true);}finally{btn.disabled=false;}});
+$("mfaLoginCode")?.addEventListener("input",()=>{$("mfaLoginCode").value=normalizeDigits($("mfaLoginCode").value).replace(/\D/g,"").slice(0,6);});
+$("mfaLoginCode")?.addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("mfaLoginVerify").disabled)$("mfaLoginVerify").click();});
+
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,22)||"cyrus")+"_"+id.replaceAll("-","").slice(0,6)}
 async function ensureProfile(){
@@ -738,7 +787,7 @@ $("authBtn").onclick=async()=>{
    if(!data.user)throw new Error("کد تأیید شد اما حساب کاربری دریافت نشد. دوباره وارد شو.");
    const sessionCheck=await sb.auth.getSession();
    if(!sessionCheck.data?.session?.user)throw new Error("کد پذیرفته شد اما نشست ورود ذخیره نشد. صفحه را تازه‌سازی کن و دوباره وارد شو.");
-   user=sessionCheck.data.session.user;showApp();note("ورود موفق بود؛ حساب در حال بارگذاری است...");
+   user=sessionCheck.data.session.user;if(await startMfaLogin(user))return;showApp();note("ورود موفق بود؛ حساب در حال بارگذاری است...");
    await ensureProfile();await refresh();await processInviteParam();
   }else{
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))throw new Error("آدرس ایمیل معتبر وارد کن.");
@@ -1056,7 +1105,7 @@ $("saveProfile").onclick=async()=>{
 };
 async function previewOrOpenRoom(room,source){const member=await sb.from("conversation_members").select("conversation_id").eq("conversation_id",room.conversation_id).eq("user_id",user.id).maybeSingle();history.replaceState(null,"",location.pathname);if(member.data){await openChat(room.conversation_id);note("از قبل عضو این گفتگو هستی.");return;}showInvitePreview(room,source);}
 async function processInviteParam(){const params=new URLSearchParams(location.search),token=params.get("invite"),channelId=params.get("channel"),publicName=params.get("public"),privateName=params.get("private");if(!user)return;if(privateName||publicName){const {data,error}=await sb.rpc("cyrus_preview_room_by_username",{p_username:privateName||publicName,p_is_private:!!privateName});if(error){note("نمایش دعوت ناموفق بود: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"username",username:privateName||publicName,is_private:!!privateName});return;}if(token){const {data,error}=await sb.rpc("cyrus_preview_room_invite",{p_token:token});if(error){note("لینک دعوت قابل استفاده نیست: "+error.message,true);return;}await previewOrOpenRoom(Array.isArray(data)?data[0]:data,{type:"token",token});return;}if(channelId){const member=await sb.from("conversation_members").select("conversation_id").eq("conversation_id",channelId).eq("user_id",user.id).maybeSingle();history.replaceState(null,"",location.pathname);if(member.data){await openChat(channelId);note("کانال گزارش‌شده باز شد.");}}}
-async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh();await processInviteParam()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
+async function init(){try{const {data,error}=await sb.auth.getSession();if(error)throw error;if(data.session){user=data.session.user;if(await startMfaLogin(user))return;showApp();note("نشست قبلی پیدا شد؛ در حال بازیابی حساب...");try{await refresh();await processInviteParam()}catch(e){note("ورود انجام شده، اما بارگذاری اطلاعات حساب خطا داد: "+(e.message||"خطای نامشخص"),true)}}else{showAuth()}}catch(e){showAuth();note("خطا در بازیابی نشست: "+(e.message||"خطای نامشخص"),true)}}
 init();
 function showInvitePreview(room,source){
  pendingRoomInvite={...source,room};
