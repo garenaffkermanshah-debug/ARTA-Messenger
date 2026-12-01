@@ -1121,17 +1121,25 @@ async function uploadChannelMediaResumable(file,path,mime,onProgress){
  if(sessionResult.error)throw sessionResult.error;
  const accessToken=sessionResult.data?.session?.access_token;
  if(!accessToken)throw new Error("نشست کاربری منقضی شده؛ دوباره وارد حساب شو.");
+ // Supabase recommends standard uploads for files up to 6 MB.
+ if(file.size<=6*1024*1024){
+  if(onProgress)onProgress(0,file.size);
+  const standard=await sb.storage.from("cyrus-channel-media").upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
+  if(standard.error)throw standard.error;
+  if(onProgress)onProgress(file.size,file.size);
+  return standard.data;
+ }
  if(!window.tus?.Upload){
   const fallback=await sb.storage.from("cyrus-channel-media").upload(path,file,{contentType:mime,upsert:false,cacheControl:"3600"});
   if(fallback.error)throw fallback.error;
   return fallback.data;
  }
- const endpoint="https://sarngxtkibkfxbchymvo.storage.supabase.co/storage/v1/upload/resumable";
+ const endpoint=SUPABASE_URL+"/storage/v1/upload/resumable";
  return await new Promise((resolve,reject)=>{
   const upload=new window.tus.Upload(file,{
    endpoint,
    retryDelays:[0,3000,5000,10000,20000],
-   headers:{authorization:"Bearer "+accessToken,apikey:SUPABASE_KEY,"x-upsert":"false"},
+   headers:{authorization:"Bearer "+accessToken,"x-upsert":"false"},
    uploadDataDuringCreation:true,
    removeFingerprintOnSuccess:true,
    chunkSize:6*1024*1024,
