@@ -563,9 +563,10 @@ document.addEventListener("click",function(event){
  if(!trigger||!currentChat)return;
  event.preventDefault();
  event.stopImmediatePropagation();
- Promise.resolve(openChannelInfo()).catch(error=>{
-  console.error("Open channel profile failed",error);
-  note("باز کردن پروفایل کانال ناموفق بود: "+(error?.message||"خطای نامشخص"),true);
+ const openProfile=currentChannelMeta?.kind==="direct"?openDirectUserProfile:openChannelInfo;
+ Promise.resolve().then(()=>openProfile()).catch(error=>{
+  console.error("Open conversation profile failed",error);
+  note("باز کردن پروفایل ناموفق بود: "+(error?.message||"خطای نامشخص"),true);
  });
 },true);
 function note(s,bad=false){const n=$("notice"),a=$("authNotice");if(n){n.textContent=s||"";n.classList.toggle("error",!!bad);}if(a){a.textContent=s||"";a.classList.toggle("error",!!bad);}}
@@ -926,25 +927,32 @@ $("backChats").onclick=async()=>{if(postViewCountTimer){clearInterval(postViewCo
 
 $("sendMessage").onclick=async()=>{
  const body=$("messageText").value.trim();
- if(!body||!currentChat||!user)return;
+ const conversationId=currentChat;
+ const replyId=replyToId;
+ if(!body||!conversationId||!user)return;
  const btn=$("sendMessage");
  btn.disabled=true;
+ let previousRows=null;
+ try{previousRows=await fetchLatestRoomMessages(conversationId);}catch(error){console.warn("Could not preload messages before sending",error);}
  try{
-  const meta=await sb.from("conversations").select("kind").eq("id",currentChat).single();if(meta.error)throw meta.error;
-  const payload={conversation_id:currentChat,sender_id:user.id,body,message_type:"text"};
-  if(replyToId){
-   const quoted=await sb.from("messages").select("id").eq("id",replyToId).eq("conversation_id",currentChat).single();
-   if(quoted.error||!quoted.data)throw new Error("پست اصلی برای ثبت نقل‌قول پیدا نشد؛ دوباره گزینه پاسخ را بزن.");
+  const meta=await sb.from("conversations").select("kind").eq("id",conversationId).single();if(meta.error)throw meta.error;
+  const payload={conversation_id:conversationId,sender_id:user.id,body,message_type:"text"};
+  if(replyId){
+   const quoted=await sb.from("messages").select("id").eq("id",replyId).eq("conversation_id",conversationId).single();
+   if(quoted.error||!quoted.data)throw new Error("پیام اصلی برای ثبت نقل‌قول پیدا نشد؛ دوباره گزینه پاسخ را بزن.");
    payload.reply_to_id=quoted.data.id;
   }
-  const {data,error}=await sb.from("messages").insert(payload).select("id,sender_id,body,created_at,edited_at,reply_to_id").single();
+  const {data,error}=await sb.from("messages").insert(payload).select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").single();
   if(error)throw error;
   $("messageText").value="";clearReplyPreview();
-  const r=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id").eq("conversation_id",currentChat).is("deleted_at",null).order("pinned_at",{ascending:false,nullsFirst:false}).order("created_at");
-  if(r.error)throw r.error;
-  await renderMessages(r.data||[],meta.data.kind);$("messageText").value="";
-  note(meta.data.kind==="channel"?"پست کانال منتشر شد.":"پیام ارسال شد.");
-  await loadChats();
+  let rows=null,refreshError=null;
+  try{rows=await fetchLatestRoomMessages(conversationId);}catch(error){refreshError=error;}
+  if(!rows&&previousRows){rows=[...previousRows.filter(x=>x.id!==data.id),data];}
+  if(currentChat===conversationId&&rows){
+   try{await renderMessages(rows,meta.data.kind);}catch(error){console.error("Message was saved but rendering failed",error);refreshError=refreshError||error;}
+  }
+  note(refreshError?"پیام ثبت شد؛ اما تازه‌سازی گفتگو کامل نشد.":"پیام ارسال شد.",!!refreshError);
+  try{await loadChats();}catch(error){console.warn("Message sent, but chat list refresh failed",error);}
  }catch(e){note("ارسال پیام ناموفق بود: "+(e.message||"خطای نامشخص"),true);console.error("CYRUS send message error",e);}
  finally{btn.disabled=false;syncComposerSendButton();}
 };
