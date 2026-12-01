@@ -291,7 +291,31 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 .replyPreview span{font-size:12px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .replyPreview #cancelReply{position:absolute;left:7px;top:7px;width:27px;height:27px;border:0;border-radius:50%;background:#344958;color:#fff;font-size:19px;line-height:1;display:grid;place-items:center;padding:0}
 #chatView .messages .bubble,#chatView .messages .postCard{touch-action:pan-y}
-.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba}.settingsSupportLink{color:inherit;text-decoration:none}.settingsSupportLink:active{background:#ffffff0b}.groupUsernameStatus{display:block;min-height:18px;margin:-2px 2px 8px;color:#aab8c3;font-size:11px;line-height:1.7}.groupUsernameStatus.available{color:#55d69a}.groupUsernameStatus.unavailable{color:#ff8585}.groupUsernameStatus.checking{color:#d8bd83}.aboutCyrusMark{width:72px;height:72px;margin:18px auto 10px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#d9bd86,#795c2d);color:#15212b;font-size:42px;font-weight:bold;box-shadow:0 8px 24px #0005}.aboutCyrusTitle{text-align:center;color:#e8d2a7;margin:8px}.aboutCyrusText{text-align:center;color:#b9c8d1;font-size:12px;line-height:2;padding:0 14px 14px}.profileCameraButton{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:#d6b779;color:#17232d;border:3px solid #17232d;font-size:15px;box-shadow:0 3px 10px #0008;z-index:3}.profileCameraButton.hidden{display:none!important}.channelProfileAvatarWrap{overflow:visible}.channelProfileAvatarWrap #channelInfoAvatarImage,.channelProfileAvatarWrap #channelInfoAvatarFallback{border-radius:50%;overflow:hidden} </style><style id="cyrus-appearance-settings">#chatView #messages{background-color:var(--cyrus-chat-bg,#101923)!important;background-image:none!important;border-radius:12px}#chatView #messages .bubble{font-size:var(--cyrus-message-size,16px)!important;padding:var(--cyrus-bubble-pad,10px) 13px!important;line-height:1.65!important}#chatView #messages .bubble .postBody,#chatView #messages .bubble .messageText{font-size:inherit!important}#chatView #messages .postCard .postBody{font-size:var(--cyrus-message-size,16px)!important}.cyrus-light{--bg:#f2f5f8;--panel:#fff;--text:#17212b;--muted:#667482;--line:#d5dde5;color:var(--text)!important;background:#eef2f6!important}.cyrus-light .panel,.cyrus-light .settingsSubpage{background:#fff!important;color:#17212b!important;border-color:#d5dde5!important}.cyrus-light #chatView #messages{background:#eaf0f5!important;background-image:none!important}.cyrus-light #chatView #messages .bubble{background:#e2eaf1!important;color:#17212b!important}.cyrus-light #chatView #messages .bubble.mine{background:#d6eafa!important}.cyrus-light input,.cyrus-light textarea,.cyrus-light select{background:#fff!important;color:#17212b!important;border-color:#cbd5df!important}.cyrus-light button.secondary{background:#e3eaf0!important;color:#17212b!important}</style></head>
+.settingsNavIcon{display:flex;align-items:center;gap:8px;font-size:17px!important;color:#d7c49c!important}.settingsNavIcon i{font-style:normal;font-size:18px;color:#91a9ba}.settingsSupportLink{color:inherit;text-decoration:none}.settingsSupportLink:active{background:#ffffff0b}.groupUsernameStatus{display:block;min-height:18px;margin:-2px 2px 8px;color:#aab8c3;font-size:11px;line-height:1.7}.groupUsernameStatus.available{color:#55d69a}.groupUsernameStatus.unavailable{color:#ff8585}.groupUsernameStatus.checking{color:#d8bd83}.aboutCyrusMark{width:72px;height:72px;margin:18px auto 10px;border-radius:22px;display:grid;place-items:center;background:linear-gradient(145deg,#d9bd86,#795c2d);color:#15212b;font-size:42px;font-weight:bold;box-shadow:0 8px 24px #0005}.aboutCyrusTitle{text-align:center;color:#e8d2a7;margin:8px}.aboutCyrusText{text-align:center;color:#b9c8d1;font-size:12px;line-height:2;padding:0 14px 14px}.profileCameraButton{position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;min-width:32px;padding:0;border-radius:50%;display:grid;place-items:center;background:#d6b779;color:#17232d;border:3px solid #17232d;font-size:15px;box-shadow:0 3px 10px #0008;z-index:3}.profileCameraButton.hidden{display:none!important}.channelProfileAvatarWrap{overflow:visible}.channelProfileAvatarWrap #channelInfoAvatarImage,.channelProfileAvatarWrap #channelInfoAvatarFallback{border-radius:50%;overflow:hidden} </style><style id="cyrus-appearance-settings">#chatView #messages{background-color:var(--cyrus-chat-bg,#101923)!important;background-image:none!important;border-radius:12px}#chatView #messages .bubble{font-size:var(--cyrus-message-size,16px)!important;padding:var(--cyrus-bubble-pad,10px) 13px!important;line-height:1.65!important}#chatView #messages .bubble .postBody,#chatView #messages .bubble .messageText{font-size:inherit!important}#chatView #messages .postCard .postBody{font-size:var(--cyrus-message-size,16px)!important}.cyrus-light{--bg:#f2f5f8;--panel:#fff;--text:#17212b;--muted:#667482;--line:#d5dde5;color:var(--text)!important;background:#eef2f6!important}.cyrus-light .panel,.cyrus-light .settingsSubpage{background:#fff!important;color:#17212b!important;border-color:#d5dde5!important}.cyrus-light #chatView #messages{background:#eaf0f5!important;background-image:none!important}.cyrus-light #chatView #messages .bubble{background:#e2eaf1!important;color:#17212b!important}.cyrus-light #chatView #messages .bubble.mine{background:#d6eafa!important}.cyrus-light input,.cyrus-light textarea,.cyrus-light select{background:#fff!important;color:#17212b!important;border-color:#cbd5df!important}.cyrus-light button.secondary{background:#e3eaf0!important;color:#17212b!important}
+
+/* Full-screen conversation view for private chats, groups and channels */
+body.chat-open #chatView{
+ position:fixed!important;inset:0!important;z-index:60!important;
+ width:100vw!important;height:100dvh!important;max-width:none!important;
+ min-height:0!important;margin:0!important;padding:0!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;
+ display:flex!important;flex-direction:column!important;overflow:hidden!important;
+}
+body.chat-open #chatView .chatHeader{
+ flex:0 0 auto;min-height:58px;margin:0;padding:7px 12px;
+}
+body.chat-open #chatView .messages{
+ flex:1 1 auto!important;height:auto!important;min-height:0!important;
+ max-height:none!important;overflow-y:auto!important;
+}
+body.chat-open #chatView .chatComposer{
+ flex:0 0 auto!important;position:relative!important;bottom:auto!important;
+ margin:0!important;padding:8px 10px calc(8px + env(safe-area-inset-bottom))!important;
+}
+body.chat-open #chatView #channelSettingsPanel{
+ max-height:calc(100dvh - 58px);overflow-y:auto;
+}
+</style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
 <section id="auth" class="panel">
@@ -507,7 +531,21 @@ document.addEventListener("click",function(event){
 function note(s,bad=false){const n=$("notice"),a=$("authNotice");if(n){n.textContent=s||"";n.classList.toggle("error",!!bad);}if(a){a.textContent=s||"";a.classList.toggle("error",!!bad);}}
 function notificationAllowedForKind(kind){const key=kind==="direct"?"notifyPrivate":kind==="group"?"notifyGroups":"notifyChannels";return localStorage.getItem("cyrus_pref_"+key)!=="false";}
 function notifyIncomingMessage(message,kind){try{if(!message||!user||!notificationAllowedForKind(kind)||!("Notification"in window)||Notification.permission!=="granted")return;const title=currentChannelMeta?.title||(kind==="direct"?"پیام خصوصی جدید":kind==="group"?"پیام جدید گروه":"پست جدید کانال");const body=String(message.body||"پیام رسانه‌ای").slice(0,180);const n=new Notification(title,{body,tag:"cyrus-"+(currentChat||"chat"),silent:localStorage.getItem("cyrus_pref_inAppSounds")==="false"});n.onclick=()=>{window.focus();n.close();};}catch(err){console.warn("CYRUS device notification:",err);}}
-$("enableDeviceNotifications")?.addEventListener("click",async()=>{if(!("Notification"in window)){note("این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.",true);return;}try{const permission=await Notification.requestPermission();const status=$("deviceNotificationStatus");if(status)status.textContent=permission==="granted"?"اعلان دستگاه فعال است؛ فقط هنگام بازبودن برنامه و دریافت پیام جدید در گفتگوی باز اعلان می‌آید.":permission==="denied"?"اجازه اعلان رد شده است؛ از تنظیمات مرورگر آن را فعال کن.":"اجازه اعلان داده نشد.";note(permission==="granted"?"اعلان دستگاه فعال شد.":"اجازه اعلان فعال نشد.",permission!=="granted");}catch(err){note("فعال‌سازی اعلان ناموفق بود: "+(err.message||err),true);}});
+$("enableDeviceNotifications")?.addEventListener("click",async()=>{
+ const status=$("deviceNotificationStatus");
+ if(!("Notification"in window)){if(status)status.textContent="مرورگر فعلی اعلان دستگاه را پشتیبانی نمی‌کند؛ صفحه را در Chrome باز کن.";note("این مرورگر اعلان دستگاه را پشتیبانی نمی‌کند.",true);return;}
+ if(!window.isSecureContext){if(status)status.textContent="اعلان فقط در صفحه امن HTTPS فعال می‌شود.";note("برای اعلان باید نسخه HTTPS برنامه را باز کنی.",true);return;}
+ try{
+  let permission=Notification.permission;
+  if(permission==="default")permission=await Notification.requestPermission();
+  if(permission==="denied"){if(status)status.textContent="اجازه اعلان قبلاً رد شده؛ از تنظیمات سایت در مرورگر، Notifications را روی Allow بگذار.";note("اجازه اعلان در تنظیمات مرورگر رد شده است.",true);return;}
+  if(permission!=="granted"){if(status)status.textContent="مرورگر اجازه اعلان نداد.";note("اجازه اعلان فعال نشد.",true);return;}
+  const test=new Notification("CYRUS",{body:"اعلان دستگاه با موفقیت فعال شد.",tag:"cyrus-notification-test"});
+  setTimeout(()=>test.close(),4500);
+  if(status)status.textContent="اعلان فعال است؛ هنگام بازبودن برنامه و دریافت پیام در گفتگوی باز نمایش داده می‌شود.";
+  note("اعلان دستگاه فعال شد؛ یک اعلان آزمایشی هم فرستاده شد.");
+ }catch(err){if(status)status.textContent="مرورگر ساخت اعلان را مسدود کرد؛ مجوز اعلان سایت را بررسی کن.";note("ساخت اعلان ناموفق بود: "+(err.message||err),true);console.error("CYRUS notification activation",err);}
+});
 
 function resetAuthForm(){
  $("mfaLoginArea")?.classList.add("hidden");$("email").classList.remove("hidden");$("authBtn").classList.remove("hidden");$("email").disabled=false;$("otpArea").classList.add("hidden");$("editEmail").classList.add("hidden");
