@@ -857,7 +857,7 @@ async function loadChats(){
   const unreadCount=unread.count||0;
   return '<div class="chatCard" data-chat="'+x.id+'" data-kind="'+x.kind+'"><div class="chatAvatar">'+avatarHtml+'</div><div class="chatMeta"><b>'+escapeHtml(title)+'</b><small>'+escapeHtml(preview)+'</small></div>'+(unreadCount?'<span class="unreadBadge" aria-label="'+unreadCount+' پیام خوانده‌نشده">'+unreadCount.toLocaleString("fa-IR")+'</span>':'')+'<span class="kindTag">'+count+'</span></div>';
  }));
- $("chatList").innerHTML=cards.join("")||"<div class='emptyState'><div class='bigIcon'>✉</div><b>گفتگویی در این بخش نیست</b><p>با انتخاب یک نفر از یاران، گفتگوی شخصی جدید بساز.</p></div>";
+ $("chatList").innerHTML=cards.filter((_,i)=>activeChatFilter==="all"||visible[i].kind===activeChatFilter).join("")||"<div class='emptyState'><div class='bigIcon'>✉</div><b>گفتگویی در این بخش نیست</b><p>با انتخاب یک نفر از یاران، گفتگوی شخصی جدید بساز.</p></div>";
  updateFolderMessageCounts(folderTotals);
  document.querySelectorAll("[data-chat-filter]").forEach(b=>b.classList.toggle("active",b.dataset.chatFilter===activeChatFilter));
 }
