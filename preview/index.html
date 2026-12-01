@@ -406,6 +406,60 @@ body.chat-open #chatView #channelSettingsPanel{
 .attachmentConfirmActions{display:flex;gap:10px;margin-top:14px}
 .attachmentConfirmActions button{flex:1;min-height:44px;border-radius:13px}
 @media(max-width:420px){#attachmentMenu{gap:5px;padding:9px}#attachmentMenu button.attachBubble{min-height:70px}#attachmentMenu .attachBubbleIcon{width:35px;height:35px}}
+
+/* Stable chat viewport: keep header and composer fixed, scroll only messages */
+html,body{height:100%;min-height:0}
+body.chat-open{height:100dvh;overflow:hidden}
+body.chat-open #chatView,
+body.chat-open #chatView.directMode,
+body.chat-open #chatView.groupMode,
+body.chat-open #chatView.channelMode{
+ display:flex!important;flex-direction:column!important;
+ height:100dvh!important;min-height:0!important;max-height:100dvh!important;
+ overflow:hidden!important;box-sizing:border-box!important;
+}
+body.chat-open #chatView>.chatHeader{
+ flex:0 0 auto!important;position:relative!important;top:auto!important;
+}
+body.chat-open #chatView>#messages,
+body.chat-open #chatView>.messages{
+ display:flex!important;flex:1 1 0%!important;
+ min-height:0!important;height:0!important;max-height:none!important;
+ overflow-x:hidden!important;overflow-y:auto!important;
+ flex-direction:column!important;overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;touch-action:pan-y;
+}
+body.chat-open #chatView #messages>*{
+ flex:0 0 auto!important;min-height:max-content;
+}
+body.chat-open #chatView .directMessageRow{
+ flex:0 0 auto!important;min-height:fit-content!important;
+ align-items:flex-start!important;
+}
+body.chat-open #chatView .bubble,
+body.chat-open #chatView .directMessage,
+body.chat-open #chatView .postCard{
+ flex-shrink:0!important;position:relative;
+}
+body.chat-open #chatView .postMedia{
+ position:relative!important;display:block!important;flex:0 0 auto!important;
+ width:100%!important;max-width:100%!important;clear:both!important;
+}
+body.chat-open #chatView .postMedia img,
+body.chat-open #chatView .postMedia video{
+ position:relative!important;display:block!important;
+ max-width:100%!important;height:auto!important;object-fit:contain;
+}
+body.chat-open #chatView>.chatComposer{
+ flex:0 0 auto!important;position:relative!important;bottom:auto!important;
+ z-index:8!important;min-height:56px!important;
+}
+body.chat-open #chatView #composerHint{flex:0 0 auto!important}
+@media(max-width:600px){
+ body.chat-open #chatView>#messages,
+ body.chat-open #chatView>.messages{padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
+}
+
 </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
