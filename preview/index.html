@@ -832,7 +832,7 @@ async function loadChats(){
    for(const row of dm.data||[])directProfiles[row.conversation_id]=byId[row.user_id]||null;
   }
  }
- const cards=await Promise.all(visible.filter(x=>activeChatFilter==="all"||x.kind===activeChatFilter).map(async x=>{
+ const cards=await Promise.all(visible.map(async x=>{
   const [members,last,total,unread]=await Promise.all([
    sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",x.id),
    sb.from("messages").select("body,created_at,message_type").eq("conversation_id",x.id).is("deleted_at",null).order("created_at",{ascending:false}).limit(1).maybeSingle(),
