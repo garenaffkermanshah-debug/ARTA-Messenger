@@ -49,7 +49,7 @@ jobs:
           start = script.find('async function fetchLatestRoomMessages(')
           end = script.find(chr(10) + '}', start)
           helper = script[start:end + 2] if start >= 0 and end >= 0 else ''
-          if not helper or '.limit(' in helper.group(0) or 'ascending:true' not in helper.group(0):
+          if not helper or '.limit(' in helper or 'ascending:true' not in helper:
               raise SystemExit('Chat history must load completely in chronological order')
           PY
           node --check /tmp/cyrus-preview.js
