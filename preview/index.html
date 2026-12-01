@@ -880,7 +880,7 @@ $("deleteAccountPhrase").addEventListener("input",()=>{$("confirmDeleteAccount")
 $("confirmDeleteAccount").onclick=async()=>{if($("deleteAccountPhrase").value.trim()!=="حذف حساب من")return;const btn=$("confirmDeleteAccount");btn.disabled=true;btn.textContent="در حال حذف...";$("deleteAccountStatus").textContent="درخواست حذف امن حساب ارسال شد.";try{const {data,error}=await sb.functions.invoke("delete-my-account",{body:{confirmation:"DELETE_MY_CYRUS_ACCOUNT"}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"حذف حساب تأیید نشد.");await sb.auth.signOut();user=null;profile=null;$("deleteAccountOverlay").classList.add("hidden");showAuth();note("حساب کاربری حذف شد.")}catch(err){$("deleteAccountStatus").textContent="حذف انجام نشد: "+(err.message||"خطای سرور");btn.disabled=false;btn.textContent="تأیید و حذف حساب"}};
 $("refreshMain").onclick=$("refresh").onclick; $("logoutMain").onclick=()=>$("logout").click();
 async function compressProfileAvatar(file){
- if(!file||!/^image\\/(jpeg|png|webp)$/.test(file.type))throw new Error("فقط تصویر JPG، PNG یا WebP قابل انتخاب است.");
+ if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error("فقط تصویر JPG، PNG یا WebP قابل انتخاب است.");
  if(file.size>10*1024*1024)throw new Error("حجم عکس اولیه نباید بیشتر از ۱۰ مگابایت باشد.");
  let bitmap;
  try{bitmap=await createImageBitmap(file)}catch(_){throw new Error("خواندن تصویر ممکن نشد؛ یک عکس JPG یا PNG دیگر انتخاب کن.")}
@@ -900,7 +900,7 @@ function getOwnAvatarStoragePath(url){
 $("chooseProfileAvatar").onclick=()=>$("profileAvatarFile").click();
 $("profileAvatarFile").onchange=()=>{
  const file=$("profileAvatarFile").files?.[0];if(!file)return;
- if(!/^image\\/(jpeg|png|webp)$/.test(file.type)){note("فقط عکس JPG، PNG یا WebP انتخاب کن.",true);$("profileAvatarFile").value="";return}
+ if(!/^image\/(jpeg|png|webp)$/.test(file.type)){note("فقط عکس JPG، PNG یا WebP انتخاب کن.",true);$("profileAvatarFile").value="";return}
  if(file.size>10*1024*1024){note("حجم عکس اولیه نباید بیشتر از ۱۰ مگابایت باشد.",true);$("profileAvatarFile").value="";return}
  pendingProfileAvatarFile=file;if(profileAvatarPreviewUrl)URL.revokeObjectURL(profileAvatarPreviewUrl);
  profileAvatarPreviewUrl=URL.createObjectURL(file);renderAccountAvatar();note("پیش‌نمایش عکس آماده شد؛ برای ثبت نهایی «ذخیره تغییرات پروفایل» را بزن.");
