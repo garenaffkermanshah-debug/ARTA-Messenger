@@ -654,7 +654,7 @@ async function ensureProfile(){
  const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",user.id).maybeSingle();
  if(error)throw error;
  if(data){profile=data;$("displayName").value=data.display_name||"";$("username").value=data.username||"";$("bio").value=data.bio||"";renderAccountAvatar();return}
- const p={id:user.id,username:usernameFrom(),display_name:"کاربر CYRUS",bio:""};
+ const generatedUsername=usernameFrom();const p={id:user.id,username:generatedUsername,display_name:generatedUsername,bio:""};
  const res=await sb.from("profiles").insert(p).select("id,username,display_name,avatar_url,bio").single();if(res.error)throw res.error;profile=res.data;$("displayName").value=profile.display_name||"";$("username").value=profile.username||"";$("bio").value=profile.bio||"";renderAccountAvatar();
 }
 async function updateMyPresence(){
@@ -688,7 +688,7 @@ function personDate(value){
  return d.toLocaleString("fa-IR",{year:"numeric",month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});
 }
 function personHtml(p){
- const name=p.display_name||p.username||"کاربر CYRUS",last=p.last_seen_at?new Date(p.last_seen_at).getTime():0,online=!!last&&Date.now()-last<120000;
+ const name=p.display_name||p.username||"کاربر",last=p.last_seen_at?new Date(p.last_seen_at).getTime():0,online=!!last&&Date.now()-last<120000;
  const avatar=p.avatar_url?'<img src="'+escapeHtml(p.avatar_url)+'" alt="" loading="lazy" onerror="this.remove()">':"";
  const initial=escapeHtml(name.trim().slice(0,1)||"ی");
  const status=online?"آنلاین":p.last_seen_at?"آخرین بازدید: "+personDate(p.last_seen_at):"هنوز بازدیدی ثبت نشده";
@@ -762,7 +762,7 @@ async function openChat(id){
  let adminPerm={};if(kind==="channel"&&mine.data?.role==="admin"){const ap=await sb.from("channel_admin_permissions").select("*").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(ap.error)throw ap.error;adminPerm=ap.data||{};}
  channelPermissions={canPublish:isOwner||!!adminPerm.can_publish,canEditPosts:isOwner||!!adminPerm.can_edit_posts,canDeletePosts:isOwner||!!adminPerm.can_delete_posts,canManageMembers:isOwner||!!adminPerm.can_manage_members,canManageInvites:isOwner||!!adminPerm.can_manage_invites,canEditInfo:isOwner||!!adminPerm.can_edit_info,canViewStats:isOwner||!!adminPerm.can_view_stats};
  const canManage=isOwner||["owner","admin"].includes(mine.data?.role),canPost=kind!=="channel"||channelPermissions.canPublish;
- canManageCurrentChannel=isOwner;canManageChannelComments=kind==="channel"&&(isOwner||mine.data?.role==="admin");$("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":directPeer?.display_name||directPeer?.username||"کاربر CYRUS");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
+ canManageCurrentChannel=isOwner;canManageChannelComments=kind==="channel"&&(isOwner||mine.data?.role==="admin");$("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":directPeer?.display_name||directPeer?.username||"کاربر");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
  $("chatView").classList.toggle("channelMode",kind==="channel");$("chatView").classList.toggle("groupMode",kind==="group");$("chatView").classList.toggle("directMode",kind==="direct");$("channelSettingsPanel").classList.add("hidden");$("channelSettingTitle").value=meta.data.title||"";$("channelSettingDescription").value=meta.data.description||"";$("channelSettingPrivate").checked=!!meta.data.is_private;$("copyChannelInvite").dataset.code=meta.data.invite_code||"";$("channelSettingTitle").disabled=!channelPermissions.canEditInfo;$("channelSettingDescription").disabled=!channelPermissions.canEditInfo;$("channelSettingPrivate").disabled=!channelPermissions.canEditInfo;$("saveChannelSettings").classList.toggle("hidden",!channelPermissions.canEditInfo);$("copyChannelInvite").classList.toggle("hidden",!canManageCurrentChannel);$("createInviteLink").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteExpiryHours").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteMaxUses").classList.toggle("hidden",!channelPermissions.canManageInvites);$("createPoll").classList.toggle("hidden",kind!=="channel"||!channelPermissions.canPublish);$("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("channelHeadAvatar").textContent=(meta.data.title||"گ").trim().slice(0,1);$("channelHeadAvatar").classList.toggle("channelInfoTap",kind!=="direct");$("chatTitle").classList.toggle("channelInfoTap",kind!=="direct");if(kind==="channel"||kind==="group")await renderChannelAvatar(meta.data.avatar_path,meta.data.title);else if(kind==="direct"){setAvatarNode($("channelHeadAvatar"),directPeer?.avatar_url||"",directPeer?.display_name||directPeer?.username||"ک");} $("channelMemberCount").textContent=kind==="group"?(members.count||0).toLocaleString("fa-IR")+" عضو":kind==="channel"?(members.count||0).toLocaleString("fa-IR")+(meta.data.is_private?" عضو · خصوصی":" مشترک"):directPeer?.last_seen_at&&Date.now()-new Date(directPeer.last_seen_at).getTime()<120000?"آنلاین":directPeer?.last_seen_at?"آخرین بازدید: "+personDate(directPeer.last_seen_at):"گفتگوی خصوصی";$("chatInfo").textContent="ⓘ";$("chatInfo").setAttribute("aria-label",kind==="group"?"اطلاعات و پروفایل گروه":kind==="channel"?"اطلاعات و پروفایل کانال":"گزینه‌های گفتگو");$("backChats").textContent="➜";$("channelQuickMenu").classList.add("hidden");
  $("chatDescription").textContent=kind==="channel"?"کانال انتشار پست؛ فقط مدیران می‌توانند منتشر کنند":kind==="group"?"گروه گفت‌وگوی آزاد اعضا":"گفتگوی خصوصی";
  $("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("roomHero").classList.toggle("hidden",kind==="direct");$("roomMark").textContent=kind==="channel"?"▣":"👥";
@@ -917,7 +917,7 @@ async function runGlobalSearch(){
   box.innerHTML=output||'<div class="emptyState">نتیجه‌ای پیدا نشد.</div>';
  }catch(err){if(run===globalSearchRun)box.innerHTML='<p class="tag error">'+escapeHtml(err.message||"جستجو ناموفق بود")+'</p>'}
 }
-function showSearchProfile(type,id){const d=window.searchProfileRecords?.[id]?.data;if(!d){note("اطلاعات پروفایل در نتایج جستجو موجود نیست.",true);return}const box=$("searchProfileContent"),heading=$("searchProfileHeading"),go=$("searchProfileConversation"),join=$("searchProfileJoin");$("searchProfileOverlay").dataset.type=type;$("searchProfileOverlay").dataset.id=id;join.classList.toggle("hidden",type!=="public");go.classList.toggle("hidden",type==="public");if(type==="user"){const name=d.display_name||d.username||"کاربر CYRUS";heading.textContent="پروفایل کاربر";box.innerHTML='<div class="searchProfileHero">'+(d.avatar_url?'<img src="'+escapeHtml(d.avatar_url)+'" alt="">':'<div class="searchProfileAvatar">'+escapeHtml(name.slice(0,1))+'</div>')+'<h3>'+escapeHtml(name)+'</h3><small>@'+escapeHtml(d.username||"بدون نام کاربری")+'</small></div><div class="searchProfileLine">'+escapeHtml(d.bio||"توضیحی ثبت نشده است.")+'</div><div class="searchProfileLine">وضعیت: '+(d.last_seen_at&&Date.now()-new Date(d.last_seen_at).getTime()<120000?"آنلاین":"آخرین بازدید: "+escapeHtml(personDate(d.last_seen_at)))+'</div><div class="searchProfileLine">عضویت: '+escapeHtml(personDate(d.created_at))+'</div>';}else{heading.textContent=d.kind==="group"?"پروفایل گروه":"پروفایل کانال";box.innerHTML='<div class="searchProfileHero"><div class="searchProfileAvatar">'+(d.kind==="group"?"👥":"▣")+'</div><h3>'+escapeHtml(d.title||"گفتگو")+'</h3><small>'+(type==="public"?"کانال عمومی":d.kind==="group"?"گروه · عضو هستی":"کانال · عضو هستی")+'</small></div><div class="searchProfileLine">'+escapeHtml(d.description||"توضیحی ثبت نشده است.")+'</div>'+(d.member_count!==undefined?'<div class="searchProfileLine">'+Number(d.member_count).toLocaleString("fa-IR")+' عضو</div>':"");}$("searchProfileOverlay").classList.remove("hidden")}
+function showSearchProfile(type,id){const d=window.searchProfileRecords?.[id]?.data;if(!d){note("اطلاعات پروفایل در نتایج جستجو موجود نیست.",true);return}const box=$("searchProfileContent"),heading=$("searchProfileHeading"),go=$("searchProfileConversation"),join=$("searchProfileJoin");$("searchProfileOverlay").dataset.type=type;$("searchProfileOverlay").dataset.id=id;join.classList.toggle("hidden",type!=="public");go.classList.toggle("hidden",type==="public");if(type==="user"){const name=d.display_name||d.username||"کاربر";heading.textContent="پروفایل کاربر";box.innerHTML='<div class="searchProfileHero">'+(d.avatar_url?'<img src="'+escapeHtml(d.avatar_url)+'" alt="">':'<div class="searchProfileAvatar">'+escapeHtml(name.slice(0,1))+'</div>')+'<h3>'+escapeHtml(name)+'</h3><small>@'+escapeHtml(d.username||"بدون نام کاربری")+'</small></div><div class="searchProfileLine">'+escapeHtml(d.bio||"توضیحی ثبت نشده است.")+'</div><div class="searchProfileLine">وضعیت: '+(d.last_seen_at&&Date.now()-new Date(d.last_seen_at).getTime()<120000?"آنلاین":"آخرین بازدید: "+escapeHtml(personDate(d.last_seen_at)))+'</div><div class="searchProfileLine">عضویت: '+escapeHtml(personDate(d.created_at))+'</div>';}else{heading.textContent=d.kind==="group"?"پروفایل گروه":"پروفایل کانال";box.innerHTML='<div class="searchProfileHero"><div class="searchProfileAvatar">'+(d.kind==="group"?"👥":"▣")+'</div><h3>'+escapeHtml(d.title||"گفتگو")+'</h3><small>'+(type==="public"?"کانال عمومی":d.kind==="group"?"گروه · عضو هستی":"کانال · عضو هستی")+'</small></div><div class="searchProfileLine">'+escapeHtml(d.description||"توضیحی ثبت نشده است.")+'</div>'+(d.member_count!==undefined?'<div class="searchProfileLine">'+Number(d.member_count).toLocaleString("fa-IR")+' عضو</div>':"");}$("searchProfileOverlay").classList.remove("hidden")}
 $("closeSearchProfile").onclick=()=>$("searchProfileOverlay").classList.add("hidden");$("searchProfileOverlay").addEventListener("click",e=>{if(e.target===$("searchProfileOverlay"))$("searchProfileOverlay").classList.add("hidden")});$("searchProfileConversation").onclick=async()=>{const id=$("searchProfileOverlay").dataset.id,type=$("searchProfileOverlay").dataset.type;try{if(type==="user")await startChat(id);else await openChat(id);$("searchProfileOverlay").classList.add("hidden")}catch(err){note("بازکردن گفتگو ناموفق بود: "+err.message,true)}};$("searchProfileJoin").onclick=async()=>{const id=$("searchProfileOverlay").dataset.id;const {data,error}=await sb.rpc("cyrus_join_public_channel",{p_conversation_id:id});if(error){note(error.message,true);return}$("searchProfileOverlay").classList.add("hidden");await refresh();await openChat(data);note("به کانال عمومی پیوستی.")};
 $("globalSearchBox").addEventListener("input",()=>{clearTimeout(globalSearchTimer);globalSearchTimer=setTimeout(runGlobalSearch,250)});
 $("globalSearchResults").onclick=async e=>{
@@ -1177,7 +1177,7 @@ $("saveProfile").onclick=async()=>{
   const {data,error}=await sb.from("profiles").update(p).eq("id",user.id).select().single();
   if(error)throw error;
   const oldPath=pendingProfileAvatarFile?getOwnAvatarStoragePath(profile?.avatar_url):null;
-  profile=data;pendingProfileAvatarFile=null;$("profileAvatarFile").value="";
+  profile=data;$("settingsDisplayName").textContent=profile.display_name||profile.username||"کاربر";pendingProfileAvatarFile=null;$("profileAvatarFile").value="";
   if(profileAvatarPreviewUrl){URL.revokeObjectURL(profileAvatarPreviewUrl);profileAvatarPreviewUrl=null;}
   settingsEmailRefresh();
   if(oldPath&&oldPath!==uploadedPath){const removed=await sb.storage.from("cyrus-user-avatars").remove([oldPath]);if(removed.error)console.warn("Old profile avatar cleanup failed",removed.error);}
@@ -1382,7 +1382,7 @@ async function openDirectUserProfile(){
   const result=await sb.from("profiles").select("id,display_name,username,avatar_url,last_seen_at,created_at").eq("id",members.data.user_id).maybeSingle();
   if(result.error)throw result.error;
   const p=result.data;if(!p)throw new Error("پروفایل این کاربر در دسترس نیست.");
-  const profileBaseName=p.display_name||p.username||"کاربر CYRUS";
+  const profileBaseName=p.display_name||p.username||"کاربر";
   const contactResult=await sb.from("user_contacts").select("display_name").eq("owner_id",user.id).eq("contact_id",p.id).maybeSingle();
   if(contactResult.error)throw contactResult.error;
   const title=contactResult.data?.display_name||profileBaseName;
@@ -1502,7 +1502,7 @@ $("userProfileMenu").onclick=async e=>{
   if(action==="remove"){
    if(!confirm("این مخاطب از فهرست مخاطبینت حذف شود؟ گفتگو و پیام‌ها پاک نمی‌شوند."))return;
    const removed=await sb.from("user_contacts").delete().eq("owner_id",user.id).eq("contact_id",peerId);if(removed.error)throw removed.error;
-   note("مخاطب از فهرست مخاطبین حذف شد.");$("channelInfoTitle").textContent=$("channelInfoOverlay").dataset.profileBaseName||"کاربر CYRUS";
+   note("مخاطب از فهرست مخاطبین حذف شد.");$("channelInfoTitle").textContent=$("channelInfoOverlay").dataset.profileBaseName||"کاربر";
    $("userProfileMenu").innerHTML='<button type="button" data-user-profile-action="add">＋ افزودن مخاطب</button><button type="button" data-user-profile-action="block" class="dangerButton">⛔ انسداد</button>';
   }
  }catch(error){note("انجام عملیات مخاطب ناموفق بود: "+(error.message||error),true);}
@@ -1822,7 +1822,7 @@ async function renderChannelMedia(rows){for(const m of rows.filter(x=>x.media_ur
 let forwardPostId=null;
 function renderForwardPeople(list){
  const box=$("forwardPeopleList");
- box.innerHTML=(list||[]).map(p=>'<button type="button" class="forwardRecipient" data-forward-user="'+escapeHtml(p.id)+'"><span>'+escapeHtml(p.display_name||p.username||"کاربر CYRUS")+'</span><small>@'+escapeHtml(p.username||"")+'</small></button>').join("")||'<p class="tag">کاربری برای نمایش پیدا نشد.</p>';
+ box.innerHTML=(list||[]).map(p=>'<button type="button" class="forwardRecipient" data-forward-user="'+escapeHtml(p.id)+'"><span>'+escapeHtml(p.display_name||p.username||"کاربر")+'</span><small>@'+escapeHtml(p.username||"")+'</small></button>').join("")||'<p class="tag">کاربری برای نمایش پیدا نشد.</p>';
 }
 function openForwardPost(id){
  forwardPostId=id;$("forwardSearch").value="";renderForwardPeople(allPeople);$("forwardPostOverlay").classList.remove("hidden");
