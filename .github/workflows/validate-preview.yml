@@ -46,7 +46,9 @@ jobs:
               raise SystemExit('Composer input handler is missing')
           if not re.search(r"\.chatComposer\.has-text\s+#sendMessage", html):
               raise SystemExit('Composer send-button visibility rule is missing')
-          helper = re.search(r'async function fetchLatestRoomMessages\\(conversationId\\)\\s*\\{.*?\\n\\}', script, re.S)
+          start = script.find('async function fetchLatestRoomMessages(')
+          end = script.find(chr(10) + '}', start)
+          helper = script[start:end + 2] if start >= 0 and end >= 0 else ''
           if not helper or '.limit(' in helper.group(0) or 'ascending:true' not in helper.group(0):
               raise SystemExit('Chat history must load completely in chronological order')
           PY
