@@ -1251,7 +1251,7 @@ $("channelQuickMenu").onclick=async e=>{
   note("گزارش کانال با لینک و متن آن به سرور ارسال شد.");return;
  }
 };
-$("messageSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("chatView").classList.remove("search-open");$("messageSearch").value="";document.querySelectorAll("#messages .postCard").forEach(x=>x.style.display="");}});
+$("messageSearch").addEventListener("keydown",e=>{if(e.key==="Escape"){$("chatView").classList.remove("search-open");$("messageSearch").value="";document.querySelectorAll("#messages .postCard,#messages .directMessageRow").forEach(x=>x.style.display="");}});
 
 async function loadChannelMembers(){
  const m=await sb.from("conversation_members").select("user_id,role,joined_at").eq("conversation_id",currentChat).order("joined_at");
