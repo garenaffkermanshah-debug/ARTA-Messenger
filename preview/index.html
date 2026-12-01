@@ -460,6 +460,11 @@ body.chat-open #chatView #composerHint{flex:0 0 auto!important}
  body.chat-open #chatView>.messages{padding-bottom:calc(18px + env(safe-area-inset-bottom))!important}
 }
 
+
+/* Unread badges and live message totals on chat folders */
+.unreadBadge{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 7px;border-radius:20px;background:#d64d58;color:#fff;font-size:11px;font-weight:bold;flex:0 0 auto;direction:ltr}
+.chatFilters .folderCount{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-inline-start:4px;border-radius:12px;background:#34404d;color:#e8d2a6;font-size:10px;font-weight:bold;direction:ltr}
+.chatFilters button.active .folderCount{background:#80683d;color:#fff}
 </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
@@ -804,14 +809,17 @@ function renderPeople(list){
 let currentDirectPeerId=null;
 let activeChatFilter="all";
 async function loadChats(){
- const m=await sb.from("conversation_members").select("conversation_id").eq("user_id",user.id);
+ const m=await sb.from("conversation_members").select("conversation_id,last_read_at").eq("user_id",user.id);
  if(m.error)throw m.error;
+ const readMap=Object.fromEntries((m.data||[]).map(x=>[x.conversation_id,x.last_read_at]));
  const hiddenDirect=new Set((()=>{try{return JSON.parse(localStorage.getItem("cyrus_hidden_direct_chats")||"[]")}catch(_){return[]}})());
  const ids=[...new Set((m.data||[]).map(x=>x.conversation_id))];
- if(!ids.length){$("chatList").innerHTML="<div class='emptyState'><div class='bigIcon'>✉</div><b>هنوز گفتگویی نداری</b><p>از یاران یک نفر را انتخاب کن یا از دکمه شروع گفتگو استفاده کن.</p></div>";return}
+ if(!ids.length){$("chatList").innerHTML="<div class='emptyState'><div class='bigIcon'>✉</div><b>هنوز گفتگویی نداری</b><p>از یاران یک نفر را انتخاب کن یا از دکمه شروع گفتگو استفاده کن.</p></div>";updateFolderMessageCounts([]);return}
  const c=await sb.from("conversations").select("id,kind,title,avatar_path,created_by,last_message_at,created_at").in("id",ids).order("last_message_at",{ascending:false,nullsFirst:false});
  if(c.error)throw c.error;
- const directIds=(c.data||[]).filter(x=>x.kind==="direct").map(x=>x.id);
+ const visible=(c.data||[]).filter(x=>!(x.kind==="direct"&&hiddenDirect.has(x.id)));
+ const folderTotals={all:0,direct:0,group:0,channel:0};
+ const directIds=visible.filter(x=>x.kind==="direct").map(x=>x.id);
  let directProfiles={};
  if(directIds.length){
   const dm=await sb.from("conversation_members").select("conversation_id,user_id").in("conversation_id",directIds).neq("user_id",user.id);
@@ -824,14 +832,15 @@ async function loadChats(){
    for(const row of dm.data||[])directProfiles[row.conversation_id]=byId[row.user_id]||null;
   }
  }
- const filtered=(c.data||[]).filter(x=>!(x.kind==="direct"&&hiddenDirect.has(x.id))&&(activeChatFilter==="all"||x.kind===activeChatFilter));
- if(!filtered.length){$("chatList").innerHTML="<div class='emptyState'><div class='bigIcon'>✉</div><b>گفتگویی در این بخش نیست</b><p>با انتخاب یک نفر از یاران، گفتگوی شخصی جدید بساز.</p></div>";return}
- const cards=await Promise.all(filtered.map(async x=>{
-  const [members,last]=await Promise.all([
+ const cards=await Promise.all(visible.filter(x=>activeChatFilter==="all"||x.kind===activeChatFilter).map(async x=>{
+  const [members,last,total,unread]=await Promise.all([
    sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",x.id),
-   sb.from("messages").select("body,created_at,message_type").eq("conversation_id",x.id).is("deleted_at",null).order("created_at",{ascending:false}).limit(1).maybeSingle()
+   sb.from("messages").select("body,created_at,message_type").eq("conversation_id",x.id).is("deleted_at",null).order("created_at",{ascending:false}).limit(1).maybeSingle(),
+   sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",x.id).is("deleted_at",null),
+   (()=>{let q=sb.from("messages").select("id",{count:"exact",head:true}).eq("conversation_id",x.id).is("deleted_at",null).neq("sender_id",user.id);const since=readMap[x.id];return since?q.gt("created_at",since):q;})()
   ]);
-  if(members.error)throw members.error;
+  if(members.error)throw members.error;if(total.error)throw total.error;if(unread.error)throw unread.error;
+  const totalCount=total.count||0;folderTotals.all+=totalCount;folderTotals[x.kind]=(folderTotals[x.kind]||0)+totalCount;
   const person=x.kind==="direct"?directProfiles[x.id]:null;
   const kind=x.kind==="group"?"گروه":x.kind==="channel"?"کانال":"شخصی";
   const icon=x.kind==="group"?"👥":x.kind==="channel"?"▣":"●";
@@ -845,10 +854,21 @@ async function loadChats(){
   const avatarHtml=avatarUrl?'<img src="'+escapeHtml(avatarUrl)+'" alt="" loading="lazy">':icon;
   const preview=last.data?.body||sub;
   const count=x.kind==="direct"?"شخصی":(members.count||0)+" عضو";
-  return '<div class="chatCard" data-chat="'+x.id+'" data-kind="'+x.kind+'"><div class="chatAvatar">'+avatarHtml+'</div><div class="chatMeta"><b>'+escapeHtml(title)+'</b><small>'+escapeHtml(preview)+'</small></div><span class="kindTag">'+count+'</span></div>';
+  const unreadCount=unread.count||0;
+  return '<div class="chatCard" data-chat="'+x.id+'" data-kind="'+x.kind+'"><div class="chatAvatar">'+avatarHtml+'</div><div class="chatMeta"><b>'+escapeHtml(title)+'</b><small>'+escapeHtml(preview)+'</small></div>'+(unreadCount?'<span class="unreadBadge" aria-label="'+unreadCount+' پیام خوانده‌نشده">'+unreadCount.toLocaleString("fa-IR")+'</span>':'')+'<span class="kindTag">'+count+'</span></div>';
  }));
- $("chatList").innerHTML=cards.join("");
+ $("chatList").innerHTML=cards.join("")||"<div class='emptyState'><div class='bigIcon'>✉</div><b>گفتگویی در این بخش نیست</b><p>با انتخاب یک نفر از یاران، گفتگوی شخصی جدید بساز.</p></div>";
+ updateFolderMessageCounts(folderTotals);
  document.querySelectorAll("[data-chat-filter]").forEach(b=>b.classList.toggle("active",b.dataset.chatFilter===activeChatFilter));
+}
+function updateFolderMessageCounts(totals){
+ const values=totals||{};
+ document.querySelectorAll("[data-chat-filter]").forEach(button=>{
+  const key=button.dataset.chatFilter;
+  const label=key==="all"?"همه":key==="direct"?"شخصی":key==="group"?"گروه‌ها":"کانال‌ها";
+  const count=Number(values[key]||0);
+  button.innerHTML=label+' <span class="folderCount">'+count.toLocaleString("fa-IR")+'</span>';
+ });
 }
 async function startChat(otherId){
  if(!user?.id){note("برای شروع گفتگو ابتدا وارد حساب شو.",true);return;}
@@ -859,7 +879,7 @@ async function startChat(otherId){
 }
 async function openChat(id){
  if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}
- currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at,reactions_enabled").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
+ currentChat=id;const readNow=new Date().toISOString();const markRead=await sb.from("conversation_members").update({last_read_at:readNow}).eq("conversation_id",id).eq("user_id",user.id);if(markRead.error)console.warn("Could not mark conversation as read",markRead.error);const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at,reactions_enabled").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
  const isOwner=meta.data.created_by===user.id;currentChannelRole=mine.data?.role||null;let directPeer=null;if(kind==="direct"){const peerMember=await sb.from("conversation_members").select("user_id").eq("conversation_id",id).neq("user_id",user.id).maybeSingle();if(peerMember.error)throw peerMember.error;if(peerMember.data?.user_id){const peerResult=await sb.from("profiles").select("id,username,display_name,avatar_url,last_seen_at").eq("id",peerMember.data.user_id).maybeSingle();if(peerResult.error)throw peerResult.error;directPeer=peerResult.data||null;}}currentDirectPeerId=directPeer?.id||null;
@@ -887,7 +907,7 @@ async function openChat(id){
    if(currentChat!==id)return;
    if(reloadBusy){reloadQueued=true;return;}
    reloadBusy=true;
-   try{const rows=await fetchLatestRoomMessages(id);if(currentChat===id)await renderMessages(rows,kind);}
+   try{const rows=await fetchLatestRoomMessages(id);if(currentChat===id){await renderMessages(rows,kind);const read=await sb.from("conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",user.id);if(read.error)console.warn("Read marker update failed",read.error);await loadChats();}}
    catch(error){note("به‌روزرسانی گفتگو ناموفق بود: "+(error.message||error),true);}
    finally{reloadBusy=false;if(reloadQueued){reloadQueued=false;reloadRoom();}}
   },350);
