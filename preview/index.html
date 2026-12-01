@@ -880,9 +880,16 @@ async function startChat(otherId){
  if(!conversationId)throw new Error("ساخت گفتگوی خصوصی ناموفق بود؛ دوباره تلاش کن.");
  await openChat(conversationId);
 }
+async function markConversationRead(conversationId,rows){
+ const latest=Array.isArray(rows)&&rows.length?rows[rows.length-1].created_at:null;
+ const marker=latest||new Date().toISOString();
+ const result=await sb.from("conversation_members").update({last_read_at:marker}).eq("conversation_id",conversationId).eq("user_id",user.id);
+ if(result.error)throw result.error;
+ await loadChats();
+}
 async function openChat(id){
  if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}
- currentChat=id;const readNow=new Date().toISOString();const markRead=await sb.from("conversation_members").update({last_read_at:readNow}).eq("conversation_id",id).eq("user_id",user.id);if(markRead.error)console.warn("Could not mark conversation as read",markRead.error);else loadChats().catch(error=>console.warn("Chat badge refresh failed",error));const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at,reactions_enabled").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
+ currentChat=id;const meta=await sb.from("conversations").select("id,kind,title,description,is_private,invite_code,created_by,avatar_path,username,created_at,reactions_enabled").eq("id",id).single();if(meta.error)throw meta.error;currentChannelMeta=meta.data;
  const kind=meta.data.kind,mine=await sb.from("conversation_members").select("role").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(mine.error)throw mine.error;
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
  const isOwner=meta.data.created_by===user.id;currentChannelRole=mine.data?.role||null;let directPeer=null;if(kind==="direct"){const peerMember=await sb.from("conversation_members").select("user_id").eq("conversation_id",id).neq("user_id",user.id).maybeSingle();if(peerMember.error)throw peerMember.error;if(peerMember.data?.user_id){const peerResult=await sb.from("profiles").select("id,username,display_name,avatar_url,last_seen_at").eq("id",peerMember.data.user_id).maybeSingle();if(peerResult.error)throw peerResult.error;directPeer=peerResult.data||null;}}currentDirectPeerId=directPeer?.id||null;
@@ -900,7 +907,7 @@ async function openChat(id){
  const isMember=!!mine.data;$("joinRoomBar").classList.toggle("hidden",isMember||kind==="direct");$("joinRoomNow").onclick=async()=>{if(kind==="channel"&&currentChannelMeta?.is_private){const r=await sb.rpc("cyrus_request_private_channel_join",{p_conversation_id:id});if(r.error){note("ارسال درخواست ناموفق بود: "+r.error.message,true);return;}$("joinRoomBar").classList.add("hidden");note("درخواست عضویت برای مدیر کانال ارسال شد.");return;}let r;if(pendingRoomInvite?.room?.conversation_id===id){const src=pendingRoomInvite;r=src.type==="token"?await sb.rpc("cyrus_join_room_invite",{p_token:src.token}):await sb.rpc("cyrus_join_room_by_username",{p_username:src.username,p_is_private:src.is_private});}else{r=await sb.from("conversation_members").insert({conversation_id:id,user_id:user.id,role:"member"});}if(r.error&&r.error.code!=="23505"){note("عضویت ناموفق بود: "+r.error.message,true);return;}pendingRoomInvite=null;await refresh();await openChat(id);note("عضویت انجام شد.");};$("composer").classList.toggle("hidden",!canPost||!isMember);$("attachMedia").classList.toggle("hidden",kind!=="channel"||!canPost||!isMember);$("composerHint").textContent=canPost?"":"این کانال فقط برای انتشار مدیران است؛ امکان ارسال برای اعضا غیرفعال است.";
  $("messageText").placeholder=kind==="channel"?"انتشار اطلاع‌رسانی...":kind==="group"?"پیام برای اعضای گروه...":"پیامت را بنویس...";
  document.body.classList.add("chat-open");$("chatView").classList.remove("hidden");$("tabs").classList.add("hidden");$("chats").classList.add("hidden");$("people").classList.add("hidden");$("search").classList.add("hidden");$("settings").classList.add("hidden");
- if(mine.data){const messages=await fetchLatestRoomMessages(id);await renderMessages(messages,kind);if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
+ if(mine.data){const messages=await fetchLatestRoomMessages(id);await renderMessages(messages,kind);try{await markConversationRead(id,messages);}catch(error){console.warn("Could not update read marker after opening chat",error);note("پیام‌ها نمایش داده شدند اما صفرکردن شمارنده ناموفق بود: "+(error.message||error),true);}if(kind==="channel")postViewCountTimer=setInterval(refreshChannelPostViewCounts,8000);}else{$("messages").innerHTML='<div class="emptyState">برای دیدن پیام‌ها و پست‌ها ابتدا عضو شو.</div>';}
  if(chatChannel)await sb.removeChannel(chatChannel);
  let reloadTimer=null,reloadBusy=false,reloadQueued=false;
  const reloadRoom=(payload)=>{
@@ -910,7 +917,7 @@ async function openChat(id){
    if(currentChat!==id)return;
    if(reloadBusy){reloadQueued=true;return;}
    reloadBusy=true;
-   try{const rows=await fetchLatestRoomMessages(id);if(currentChat===id){await renderMessages(rows,kind);const read=await sb.from("conversation_members").update({last_read_at:new Date().toISOString()}).eq("conversation_id",id).eq("user_id",user.id);if(read.error)console.warn("Read marker update failed",read.error);await loadChats();}}
+   try{const rows=await fetchLatestRoomMessages(id);if(currentChat===id){await renderMessages(rows,kind);await markConversationRead(id,rows);}}
    catch(error){note("به‌روزرسانی گفتگو ناموفق بود: "+(error.message||error),true);}
    finally{reloadBusy=false;if(reloadQueued){reloadQueued=false;reloadRoom();}}
   },350);
@@ -1440,6 +1447,7 @@ $("channelQuickMenu").onclick=async e=>{
   $("chatView").classList.add("search-open");$("messageSearchBar").classList.remove("hidden");$("messageSearch").value="";$("messageSearch").focus();return;
  }
  if(action==="leave"){
+  if(currentChannelMeta?.username==="cyrus_messenger"){note("عضویت در کانال رسمی CYRUS اجباری است و امکان ترک آن وجود ندارد.",true);return;}
   if(!confirm("از این کانال خارج می‌شوی. ادامه می‌دهی؟"))return;
   const {error}=await sb.rpc("cyrus_leave_channel",{p_conversation_id:currentChat});
   if(error){note("ترک کانال ناموفق بود: "+error.message,true);return;}
@@ -1632,6 +1640,9 @@ async function openChannelInfo(){
  }
  if(!["channel","group"].includes(m.kind))return;
  const isGroup=m.kind==="group";
+ const isMandatoryCyrusChannel=m.kind==="channel"&&m.username==="cyrus_messenger";
+ const leaveChannelButton=document.querySelector(".rubikaProfileActions [data-profile-action=leave]");
+ if(leaveChannelButton)leaveChannelButton.classList.toggle("hidden",isMandatoryCyrusChannel);
  // Show the profile screen before preparing optional profile controls.
  $("channelInfoOverlay").classList.remove("hidden");
  $("channelInfoOverlay").classList.remove("userProfileScreen");$("channelInfoRole").classList.remove("hidden");
