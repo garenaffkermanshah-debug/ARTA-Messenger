@@ -465,6 +465,9 @@ body.chat-open #chatView #composerHint{flex:0 0 auto!important}
 .unreadBadge{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 7px;border-radius:20px;background:#d64d58;color:#fff;font-size:11px;font-weight:bold;flex:0 0 auto;direction:ltr}
 .chatFilters .folderCount{display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;margin-inline-start:4px;border-radius:12px;background:#34404d;color:#e8d2a6;font-size:10px;font-weight:bold;direction:ltr}
 .chatFilters button.active .folderCount{background:#80683d;color:#fff}
+
+/* Make channel header profile targets clearly tappable */
+#chatView.channelMode .channelHeadText,#chatView.channelMode #chatTitle,#chatView.channelMode #channelHeadAvatar,#chatView.groupMode .channelHeadText,#chatView.groupMode .channelHeadText h3,#chatView.groupMode #channelHeadAvatar{cursor:pointer;pointer-events:auto;touch-action:manipulation}
 </style></head>
 <body><main class="wrap">
 <header class="brand"><h1>CYRUS</h1></header>
@@ -673,7 +676,7 @@ async function fetchLatestRoomMessages(conversationId){
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
 document.addEventListener("click",function(event){
  const target=event.target;
- const trigger=target&&target.closest?target.closest("#chatTitle,#channelHeadAvatar,#channelMemberCount,#chatInfo"):null;
+ const trigger=target&&target.closest?target.closest("#chatTitle,#channelHeadAvatar,#channelMemberCount,#chatInfo,#chatView.channelMode .channelHeadText,#chatView.groupMode .channelHeadText"):null;
  if(!trigger||!currentChat)return;
  event.preventDefault();
  event.stopImmediatePropagation();
@@ -1629,6 +1632,8 @@ async function openChannelInfo(){
  }
  if(!["channel","group"].includes(m.kind))return;
  const isGroup=m.kind==="group";
+ // Show the profile screen before preparing optional profile controls.
+ $("channelInfoOverlay").classList.remove("hidden");
  $("channelInfoOverlay").classList.remove("userProfileScreen");$("channelInfoRole").classList.remove("hidden");
  $("rubikaProfileActions").classList.remove("hidden");$("rubikaProfileRows").classList.remove("hidden");$("rubikaProfileTabs").classList.remove("hidden");$("rubikaProfileTabContent").classList.remove("hidden");$("channelInfoDescription").parentElement.classList.remove("hidden");$("rubikaProfileDetails").classList.remove("hidden");
  $("channelInfoOverlay").classList.toggle("groupProfileScreen",isGroup);
