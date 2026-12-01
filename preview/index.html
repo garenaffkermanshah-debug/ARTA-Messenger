@@ -486,9 +486,9 @@ const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{
 let pendingRoomInvite=null,pendingAuthEmail="";let user=null,profile=null,currentChat=null,chatChannel=null,allPeople=[],appConfig={},canManageCurrentChannel=false,canManageChannelComments=false,channelPermissions={},activeCommentPost=null,viewedPostIds=new Set(),currentChannelMeta=null,currentChannelMemberCount=0,currentChannelRole=null,postViewCountTimer=null,presenceTimer=null;
 const $=id=>document.getElementById(id);
 async function fetchLatestRoomMessages(conversationId){
- const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",conversationId).is("deleted_at",null).order("created_at",{ascending:false}).limit(100);
+ const {data,error}=await sb.from("messages").select("id,sender_id,body,created_at,edited_at,reply_to_id,pinned_at,comments_enabled,message_type,media_url,media_mime_type").eq("conversation_id",conversationId).is("deleted_at",null).order("created_at",{ascending:true});
  if(error)throw error;
- return (data||[]).reverse();
+ return data||[];
 }
 // Capture taps on channel title/avatar/info and open the profile before other header actions.
 document.addEventListener("click",function(event){
