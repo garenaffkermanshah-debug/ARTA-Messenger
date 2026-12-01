@@ -20,9 +20,32 @@ jobs:
           from pathlib import Path
           import re
           html = Path('preview/index.html').read_text(encoding='utf-8')
-          scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-          if len(scripts) != 1:
-              raise SystemExit(f'Expected exactly one inline script, found {len(scripts)}')
-          Path('/tmp/cyrus-preview.js').write_text(scripts[0], encoding='utf-8')
+          scripts = [(m.start(), m.group(1), m.group(2)) for m in re.finditer(r'<script([^>]*)>(.*?)</script>', html, re.S)]
+          inline = [(pos, body) for pos, attrs, body in scripts if 'src=' not in attrs and body.strip()]
+          if len(inline) != 1:
+              raise SystemExit(f'Expected exactly one non-empty inline script, found {len(inline)}')
+          script_pos, script = inline[0]
+          Path('/tmp/cyrus-preview.js').write_text(script, encoding='utf-8')
+
+          # Fail if static event handlers target elements that do not exist yet
+          # when this inline script executes.
+          markup = html[:script_pos]
+          ids = re.findall(r'\\bid=["\\']([^"\\']+)["\\']', markup)
+          duplicates = sorted({item for item in ids if ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit('Duplicate HTML ids: ' + ', '.join(duplicates))
+          known = set(ids)
+          bindings = re.findall(r'\\$\\(["\\']([^"\\']+)["\\']\\)\\.(?:onclick|oninput|onchange|addEventListener)', script)
+          missing = sorted(set(bindings) - known)
+          if missing:
+              raise SystemExit('Static event handlers target missing/not-yet-parsed elements: ' + ', '.join(missing))
+
+          for required in ('messageText', 'sendMessage', 'composer', 'searchProfileOverlay', 'closeSearchProfile'):
+              if required not in known:
+                  raise SystemExit(f'Required UI element missing before script execution: {required}')
+          if not re.search(r'\\$\\(["\\']messageText["\\']\\)\\.addEventListener\\(["\\']input["\\']', script):
+              raise SystemExit('Composer input handler is missing')
+          if not re.search(r'\\.chatComposer\\.has-text\\s+#sendMessage', html):
+              raise SystemExit('Composer send-button visibility rule is missing')
           PY
           node --check /tmp/cyrus-preview.js
