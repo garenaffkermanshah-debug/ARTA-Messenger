@@ -344,7 +344,7 @@ body.chat-open #chatView #channelSettingsPanel{
 <details class="settingsGroup" open><summary>حساب کاربری</summary>
 <div class="settingsRow"><span>ایمیل حساب</span><input id="settingsEmailReadonly" type="email" readonly aria-readonly="true"></div>
 <div class="settingsRow settingsStack"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="50"></div>
-<div class="settingsRow settingsStack"><label for="username">نام کاربری</label><input id="username" maxlength="30"></div>
+<div class="settingsRow settingsStack"><label for="username">نام کاربری</label><input id="username" maxlength="15" minlength="6" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="مثلاً A7k92mQ4"></div>
 <div class="settingsRow settingsStack"><label for="bio">بیوگرافی</label><textarea id="bio" rows="2" maxlength="160"></textarea></div>
 <button id="saveProfile">ذخیره تغییرات پروفایل</button>
 </details>
@@ -603,12 +603,12 @@ $("mfaLoginCode")?.addEventListener("input",()=>{$("mfaLoginCode").value=normali
 $("mfaLoginCode")?.addEventListener("keydown",e=>{if(e.key==="Enter"&&!$("mfaLoginVerify").disabled)$("mfaLoginVerify").click();});
 
 function escapeHtml(s=""){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function usernameFrom(email,id){return (email.split("@")[0].toLowerCase().replace(/[^a-z0-9_]/g,"_").slice(0,22)||"cyrus")+"_"+id.replaceAll("-","").slice(0,6)}
+function usernameFrom(){const alphabet="abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";const bytes=new Uint8Array(10);crypto.getRandomValues(bytes);return Array.from(bytes,(_,i)=>alphabet[bytes[i]%alphabet.length]).join("")}
 async function ensureProfile(){
  const {data,error}=await sb.from("profiles").select("id,username,display_name,avatar_url,bio").eq("id",user.id).maybeSingle();
  if(error)throw error;
  if(data){profile=data;$("displayName").value=data.display_name||"";$("username").value=data.username||"";$("bio").value=data.bio||"";renderAccountAvatar();return}
- const p={id:user.id,username:usernameFrom(user.email,user.id),display_name:user.email.split("@")[0],bio:""};
+ const p={id:user.id,username:usernameFrom(),display_name:"کاربر CYRUS",bio:""};
  const res=await sb.from("profiles").insert(p).select("id,username,display_name,avatar_url,bio").single();if(res.error)throw res.error;profile=res.data;$("displayName").value=profile.display_name||"";$("username").value=profile.username||"";$("bio").value=profile.bio||"";renderAccountAvatar();
 }
 async function updateMyPresence(){
@@ -699,26 +699,11 @@ async function loadChats(){
  document.querySelectorAll("[data-chat-filter]").forEach(b=>b.classList.toggle("active",b.dataset.chatFilter===activeChatFilter));
 }
 async function startChat(otherId){
- const blocked=await sb.from("user_blocks").select("blocked_id").eq("blocker_id",user.id).eq("blocked_id",otherId).maybeSingle();if(blocked.error)throw blocked.error;if(blocked.data){note("این کاربر را مسدود کرده‌ای؛ برای شروع گفتگو ابتدا مسدودی را بردار.",true);return;}
- const blockedBy=await sb.from("user_blocks").select("blocker_id").eq("blocker_id",otherId).eq("blocked_id",user.id).maybeSingle();if(blockedBy.error)throw blockedBy.error;if(blockedBy.data){note("امکان شروع گفتگوی مستقیم با این کاربر وجود ندارد.",true);return;}
- const existingM=await sb.from("conversation_members").select("conversation_id").eq("user_id",user.id);
- if(existingM.error)throw existingM.error;
- const ids=(existingM.data||[]).map(x=>x.conversation_id);
- let directIds=[];
- if(ids.length){
-  const directRooms=await sb.from("conversations").select("id").eq("kind","direct").in("id",ids);
-  if(directRooms.error)throw directRooms.error;
-  directIds=(directRooms.data||[]).map(x=>x.id);
- }
- if(directIds.length){
-  const other=await sb.from("conversation_members").select("conversation_id").eq("user_id",otherId).in("conversation_id",directIds).limit(1).maybeSingle();
-  if(other.error)throw other.error;
-  if(other.data){await openChat(other.data.conversation_id);return}
- }
- const created=await sb.from("conversations").insert({kind:"direct",created_by:user.id}).select("id").single();if(created.error)throw created.error;
- let add=await sb.from("conversation_members").insert({conversation_id:created.data.id,user_id:user.id,role:"owner"});if(add.error)throw add.error;
- add=await sb.from("conversation_members").insert({conversation_id:created.data.id,user_id:otherId,role:"member"});if(add.error)throw add.error;
- await openChat(created.data.id);
+ if(!user?.id){note("برای شروع گفتگو ابتدا وارد حساب شو.",true);return;}
+ const {data:conversationId,error}=await sb.rpc("cyrus_start_direct_conversation",{p_other_user_id:otherId});
+ if(error)throw error;
+ if(!conversationId)throw new Error("ساخت گفتگوی خصوصی ناموفق بود؛ دوباره تلاش کن.");
+ await openChat(conversationId);
 }
 async function openChat(id){
  if(postViewCountTimer){clearInterval(postViewCountTimer);postViewCountTimer=null;}
@@ -1116,7 +1101,7 @@ $("profileAvatarFile").onchange=()=>{
 };
 $("saveProfile").onclick=async()=>{
  const btn=$("saveProfile"),p={display_name:$("displayName").value.trim(),username:$("username").value.trim(),bio:$("bio").value.trim()};
- if(!/^[a-zA-Z0-9_]{3,30}$/.test(p.username)){note("نام کاربری باید ۳ تا ۳۰ حرف انگلیسی، عدد یا زیرخط باشد.",true);return}
+ if(!/^[a-zA-Z0-9]{6,15}$/.test(p.username)){note("شناسه باید ۶ تا ۱۵ حرف انگلیسی یا عدد باشد و فاصله یا علامت نداشته باشد.",true);return}
  if(!user?.id){note("نشست کاربری معتبر نیست؛ دوباره وارد شو.",true);return}
  btn.disabled=true;const oldText=btn.textContent;btn.textContent="در حال ذخیره...";
  let uploadedPath=null;
