@@ -97,13 +97,19 @@ private object CyrusRepository {
     suspend fun ensureProfile(email: String) {
         val user = SupabaseProvider.client.auth.currentUserOrNull()
             ?: error("نشست کاربری پیدا نشد؛ دوباره وارد شو.")
-        val safeName = email.substringBefore("@").lowercase()
-            .replace(Regex("[^a-z0-9_]"), "_").take(22).ifBlank { "cyrus" }
-        val suffix = user.id.replace("-", "").take(6)
-        db["profiles"].upsert(ProfileRow(
-            id = user.id, username = safeName + "_" + suffix,
+        val existing = db["profiles"].select {
+            filter { eq("id", user.id) }
+        }.decodeList<ProfileRow>().firstOrNull()
+        if (existing != null) return
+
+        // The database accepts 6-15 alphanumeric characters for usernames.
+        // Use a stable UUID-derived value and never overwrite an existing profile.
+        val username = user.id.replace("-", "").take(15)
+        db["profiles"].insert(ProfileRow(
+            id = user.id,
+            username = username,
             displayName = email.substringBefore("@")
-        )) { onConflict = "id" }
+        ))
     }
 
     suspend fun people(): List<ProfileRow> =
