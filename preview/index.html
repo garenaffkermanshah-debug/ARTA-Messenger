@@ -1213,8 +1213,9 @@ $("confirmAttachmentSend").onclick=async()=>{
   note(item.kind==="location"?"موقعیت مکانی ارسال شد.":"رسانه ارسال شد.");
  }catch(error){
   console.error("CYRUS attachment send failed at "+stage+":",error);
-  const detail=error?.message||error?.details||error?.hint||String(error);
-  showStatus("خطا در مرحله «"+stage+"»: "+detail,true);
+  const fields=[["name",error?.name],["message",error?.message],["status",error?.status??error?.statusCode],["code",error?.code],["details",error?.details],["hint",error?.hint]].filter(([,v])=>v!==undefined&&v!==null&&String(v).trim()!=="");
+  const detail=fields.length?fields.map(([k,v])=>k+": "+String(v)).join(" | "):String(error);
+  showStatus("خطا در مرحله «"+stage+"»:\n"+detail,true);
   note("ارسال ناموفق بود؛ جزئیات خطا داخل پنجره ارسال نمایش داده شد.",true);
  }finally{
   btn.disabled=false;btn.textContent="ارسال";
