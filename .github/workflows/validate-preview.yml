@@ -39,9 +39,14 @@ jobs:
           if missing:
               raise SystemExit('Static event handlers target missing/not-yet-parsed elements: ' + ', '.join(missing))
 
-          for required in ('messageText', 'sendMessage', 'composer', 'searchProfileOverlay', 'closeSearchProfile'):
+          for required in ('messageText', 'sendMessage', 'composer', 'searchProfileOverlay', 'closeSearchProfile', 'settingsAccountAvatar', 'settingsAccountAvatarImage', 'chooseProfileAvatar', 'profileAvatarFile'):
               if required not in known:
                   raise SystemExit(f'Required UI element missing before script execution: {required}')
+          if not re.search(r"\$\(['\"]profileAvatarFile['\"]\)\.onchange", script):
+              raise SystemExit('Profile avatar picker change handler is missing')
+          for required_code in ('cyrus-user-avatars', 'compressProfileAvatar', 'getPublicUrl(uploadedPath)', 'p.avatar_url='):
+              if required_code not in script:
+                  raise SystemExit('Profile avatar upload flow is incomplete: ' + required_code)
           if not re.search(r"\$\(['\"]messageText['\"]\)\.addEventListener\(['\"]input['\"]", script):
               raise SystemExit('Composer input handler is missing')
           if not re.search(r"\.chatComposer\.has-text\s+#sendMessage", html):
