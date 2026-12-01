@@ -886,7 +886,7 @@ async function loadHeicConverter(){
  return window.heic2any;
 }
 async function decodeAvatarFile(file){
- const type=(file.type||"").toLowerCase(),name=(file.name||"").toLowerCase(),isHeic=/heic|heif/.test(type)||/\\.(heic|heif)$/.test(name);
+ const type=(file.type||"").toLowerCase(),name=(file.name||"").toLowerCase(),isHeic=/heic|heif/.test(type)||/\.(heic|heif)$/.test(name);
  let source=file;
  if(isHeic){const convert=await loadHeicConverter();source=await convert({blob:file,toType:"image/jpeg",quality:0.9});if(Array.isArray(source))source=source[0];}
  if(typeof createImageBitmap==="function"){try{return await createImageBitmap(source)}catch(_){}}
@@ -895,7 +895,7 @@ async function decodeAvatarFile(file){
  finally{URL.revokeObjectURL(url)}
 }
 async function compressProfileAvatar(file){
- if(!file||(!/^image\\//i.test(file.type||"")&&!/\\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name||"")))throw new Error("لطفاً یک فایل تصویری معتبر انتخاب کن.");
+ if(!file||(!/^image\//i.test(file.type||"")&&!/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name||"")))throw new Error("لطفاً یک فایل تصویری معتبر انتخاب کن.");
  if(file.size>20*1024*1024)throw new Error("حجم عکس اولیه نباید بیشتر از ۲۰ مگابایت باشد.");
  const bitmap=await decodeAvatarFile(file);
  if(!bitmap.width||!bitmap.height)throw new Error("ابعاد تصویر قابل خواندن نیست.");
@@ -915,8 +915,9 @@ function getOwnAvatarStoragePath(url){
 $("chooseProfileAvatar").onclick=()=>$("profileAvatarFile").click();
 $("profileAvatarFile").onchange=()=>{
  const file=$("profileAvatarFile").files?.[0];if(!file)return;
- if(!/^image\/(jpeg|png|webp)$/.test(file.type)){note("فقط عکس JPG، PNG یا WebP انتخاب کن.",true);$("profileAvatarFile").value="";return}
- if(file.size>20*1024*1024){note("حجم عکس اولیه نباید بیشتر از ۲۰ مگابایت باشد.",true);$("profileAvatarFile").value="";return}
+ $("profileAvatarFile").value="";
+ if(!/^image\//i.test(file.type||"")&&!/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name||"")){note("لطفاً یک فایل تصویری معتبر انتخاب کن.",true);return}
+ if(file.size>20*1024*1024){note("حجم عکس اولیه نباید بیشتر از ۲۰ مگابایت باشد.",true);return}
  pendingProfileAvatarFile=file;if(profileAvatarPreviewUrl)URL.revokeObjectURL(profileAvatarPreviewUrl);
  profileAvatarPreviewUrl=URL.createObjectURL(file);renderAccountAvatar();note("پیش‌نمایش عکس آماده شد؛ برای ثبت نهایی «ذخیره تغییرات پروفایل» را بزن.");
 };
