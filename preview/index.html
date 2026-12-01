@@ -894,7 +894,7 @@ async function openChat(id){
  const members=await sb.from("conversation_members").select("user_id",{count:"exact",head:true}).eq("conversation_id",id);if(members.error)throw members.error;currentChannelMemberCount=members.count||0;
  const isOwner=meta.data.created_by===user.id;currentChannelRole=mine.data?.role||null;let directPeer=null;if(kind==="direct"){const peerMember=await sb.from("conversation_members").select("user_id").eq("conversation_id",id).neq("user_id",user.id).maybeSingle();if(peerMember.error)throw peerMember.error;if(peerMember.data?.user_id){const peerResult=await sb.from("profiles").select("id,username,display_name,avatar_url,last_seen_at").eq("id",peerMember.data.user_id).maybeSingle();if(peerResult.error)throw peerResult.error;directPeer=peerResult.data||null;}}currentDirectPeerId=directPeer?.id||null;
  let adminPerm={};if(kind==="channel"&&mine.data?.role==="admin"){const ap=await sb.from("channel_admin_permissions").select("*").eq("conversation_id",id).eq("user_id",user.id).maybeSingle();if(ap.error)throw ap.error;adminPerm=ap.data||{};}
- channelPermissions={canPublish:isOwner||!!adminPerm.can_publish,canEditPosts:isOwner||!!adminPerm.can_edit_posts,canDeletePosts:isOwner||!!adminPerm.can_delete_posts,canManageMembers:isOwner||!!adminPerm.can_manage_members,canManageInvites:isOwner||!!adminPerm.can_manage_invites,canEditInfo:isOwner||!!adminPerm.can_edit_info,canViewStats:isOwner||!!adminPerm.can_view_stats};
+ channelPermissions={canPublish:isOwner||!!adminPerm.can_publish,canEditPosts:isOwner||!!adminPerm.can_edit_posts,canDeletePosts:isOwner||!!adminPerm.can_delete_posts,canManageMembers:isOwner||!!adminPerm.can_manage_members,canManageAdmins:isOwner||!!adminPerm.can_manage_admins,canManageInvites:isOwner||!!adminPerm.can_manage_invites,canEditInfo:isOwner||!!adminPerm.can_edit_info,canViewStats:isOwner||!!adminPerm.can_view_stats};
  const canManage=isOwner||["owner","admin"].includes(mine.data?.role),canPost=kind!=="channel"||channelPermissions.canPublish;
  canManageCurrentChannel=isOwner;canManageChannelComments=kind==="channel"&&(isOwner||mine.data?.role==="admin");$("chatTitle").textContent=meta.data.title||(kind==="channel"?"کانال":kind==="group"?"گروه":directPeer?.display_name||directPeer?.username||"کاربر");$("chatKind").textContent=kind==="channel"?"کانال":kind==="group"?"گروه":"شخصی";
  $("chatView").classList.toggle("channelMode",kind==="channel");$("chatView").classList.toggle("groupMode",kind==="group");$("chatView").classList.toggle("directMode",kind==="direct");$("channelSettingsPanel").classList.add("hidden");$("channelSettingTitle").value=meta.data.title||"";$("channelSettingDescription").value=meta.data.description||"";$("channelSettingPrivate").checked=!!meta.data.is_private;$("copyChannelInvite").dataset.code=meta.data.invite_code||"";$("channelSettingTitle").disabled=!channelPermissions.canEditInfo;$("channelSettingDescription").disabled=!channelPermissions.canEditInfo;$("channelSettingPrivate").disabled=!channelPermissions.canEditInfo;$("saveChannelSettings").classList.toggle("hidden",!channelPermissions.canEditInfo);$("copyChannelInvite").classList.toggle("hidden",!canManageCurrentChannel);$("createInviteLink").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteExpiryHours").classList.toggle("hidden",!channelPermissions.canManageInvites);$("inviteMaxUses").classList.toggle("hidden",!channelPermissions.canManageInvites);$("createPoll").classList.toggle("hidden",kind!=="channel"||!channelPermissions.canPublish);$("addMember").classList.toggle("hidden",kind==="direct"||!channelPermissions.canManageMembers);$("channelHeadAvatar").textContent=(meta.data.title||"گ").trim().slice(0,1);$("channelHeadAvatar").classList.toggle("channelInfoTap",kind!=="direct");$("chatTitle").classList.toggle("channelInfoTap",kind!=="direct");if(kind==="channel"||kind==="group")await renderChannelAvatar(meta.data.avatar_path,meta.data.title);else if(kind==="direct"){setAvatarNode($("channelHeadAvatar"),directPeer?.avatar_url||"",directPeer?.display_name||directPeer?.username||"ک");} $("channelMemberCount").textContent=kind==="group"?(members.count||0).toLocaleString("fa-IR")+" عضو":kind==="channel"?(members.count||0).toLocaleString("fa-IR")+(meta.data.is_private?" عضو · خصوصی":" مشترک"):directPeer?.last_seen_at&&Date.now()-new Date(directPeer.last_seen_at).getTime()<120000?"آنلاین":directPeer?.last_seen_at?"آخرین بازدید: ساعت "+new Date(directPeer.last_seen_at).toLocaleTimeString("fa-IR",{hour:"2-digit",minute:"2-digit"}):"گفتگوی خصوصی";$("chatInfo").textContent="ⓘ";$("chatInfo").setAttribute("aria-label",kind==="group"?"اطلاعات و پروفایل گروه":kind==="channel"?"اطلاعات و پروفایل کانال":"گزینه‌های گفتگو");$("backChats").textContent="➜";$("channelQuickMenu").classList.add("hidden");
@@ -1514,6 +1514,11 @@ async function loadChannelInfoMembers(targetId="channelInfoMembers"){
  }).join("")||'<p class="tag">هنوز عضوی وجود ندارد.</p>';
 }
 function setChannelToggle(id,on){const el=$(id);el.classList.toggle("is-on",!!on);el.querySelector(".rubikaStatePill").textContent=on?"روشن":"خاموش";el.dataset.enabled=on?"1":"0";}
+function canAccessChannelAdminSections(){
+ if(currentChannelMeta?.kind!=="channel")return true;
+ const role=String(currentChannelRole||"").toLowerCase();
+ return currentChannelMeta?.created_by===user?.id||role==="owner"||role==="admin"||!!canManageCurrentChannel||!!channelPermissions.canManageMembers||!!channelPermissions.canManageAdmins||!!channelPermissions.canEditInfo||!!channelPermissions.canManageInvites;
+}
 function setChannelInfoEdit(on){
  // The management screen saves with the checkmark in its header.
  // Former standalone Save/Cancel controls no longer exist.
@@ -1641,6 +1646,8 @@ async function openChannelInfo(){
  if(!["channel","group"].includes(m.kind))return;
  const isGroup=m.kind==="group";
  const isMandatoryCyrusChannel=m.kind==="channel"&&m.username==="cyrus_messenger";
+ const canSeeChannelAdminSections=canAccessChannelAdminSections();
+ document.querySelectorAll('.rubikaProfileRows [data-profile-action="members"],.rubikaProfileRows [data-profile-action="admins"],.rubikaProfileRows [data-profile-action="settings"]').forEach(button=>button.classList.toggle("hidden",!canSeeChannelAdminSections));
  const leaveChannelButton=document.querySelector(".rubikaProfileActions [data-profile-action=leave]");
  if(leaveChannelButton)leaveChannelButton.classList.toggle("hidden",isMandatoryCyrusChannel);
  // Show the profile screen before preparing optional profile controls.
@@ -1755,11 +1762,13 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
  try{
   if(action==="group"){ $("channelInfoOverlay").classList.add("hidden"); $("channelManagementScreen").classList.add("hidden"); $("chatView").scrollTop=0; return; }
   if(action==="members"){
+   if(!canAccessChannelAdminSections()){note("فهرست مشترکین فقط برای سازنده یا مدیران مجاز است.",true);return;}
    $("rubikaSubPage").classList.add("hidden");
    const box=$("channelInfoMembers");box.classList.remove("hidden");
    await loadChannelInfoMembers();box.scrollIntoView({behavior:"smooth",block:"nearest"});return;
   }
   if(action==="admins"){
+   if(!canAccessChannelAdminSections()){note("فهرست مدیران فقط برای سازنده یا مدیران مجاز است.",true);return;}
    const r=await sb.from("conversation_members").select("user_id,role").eq("conversation_id",currentChat).in("role",["owner","admin"]).order("joined_at");
    if(r.error)throw r.error;
    const ids=(r.data||[]).map(x=>x.user_id),p=ids.length?await sb.from("profiles").select("id,display_name,username").in("id",ids):{data:[],error:null};
@@ -1770,7 +1779,7 @@ document.querySelectorAll('[data-profile-action]').forEach(b=>b.addEventListener
    $("rubikaSubPage").classList.remove("hidden");$("rubikaSubPage").scrollIntoView({behavior:"smooth",block:"nearest"});return;
   }
   if(action==="settings"){
-   if($("channelProfileGear").classList.contains("hidden")){note("تنظیمات مدیریتی فقط برای سازنده یا مدیر دارای مجوز است.",true);return;}
+   if(!canAccessChannelAdminSections()||$("channelProfileGear").classList.contains("hidden")){note("تنظیمات مدیریتی فقط برای سازنده یا مدیر دارای مجوز است.",true);return;}
    $("channelProfileGear").click();return;
   }
   if(action==="mute"){
