@@ -313,7 +313,7 @@ body.chat-open>.wrap>.brand,body.chat-open #notice,body.chat-open>.wrap>.footer{
 </div>
 <section id="settings" class="panel tab hidden">
 <div class="settingsHero"><div><small>حساب کاربری CYRUS</small><h3>تنظیمات</h3></div><div class="settingsHeroIcon">⚙</div></div>
-<div class="settingsAccount"><div class="settingsAccountAvatar" id="settingsAccountAvatar"><img id="settingsAccountAvatarImage" alt="تصویر پروفایل"><span>👤</span><button id="chooseProfileAvatar" class="profileAvatarCamera" type="button" aria-label="انتخاب عکس پروفایل" title="انتخاب عکس پروفایل">📷</button></div><div><b id="settingsDisplayName">حساب کاربری</b><small id="settingsEmail"></small></div><span class="settingsAccountStatus">متصل</span></div><input id="profileAvatarFile" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div class="settingsAccount"><div class="settingsAccountAvatar" id="settingsAccountAvatar"><img id="settingsAccountAvatarImage" alt="تصویر پروفایل"><span>👤</span><button id="chooseProfileAvatar" class="profileAvatarCamera" type="button" aria-label="انتخاب عکس پروفایل" title="انتخاب عکس پروفایل">📷</button></div><div><b id="settingsDisplayName">حساب کاربری</b><small id="settingsEmail"></small></div><span class="settingsAccountStatus">متصل</span></div><input id="profileAvatarFile" type="file" accept="image/*,.heic,.heif" hidden>
 <details class="settingsGroup" open><summary>حساب کاربری</summary>
 <div class="settingsRow"><span>ایمیل حساب</span><input id="settingsEmailReadonly" type="email" readonly aria-readonly="true"></div>
 <div class="settingsRow settingsStack"><label for="displayName">نام نمایشی</label><input id="displayName" maxlength="50"></div>
@@ -879,17 +879,32 @@ $("cancelDeleteAccount").onclick=()=>$("deleteAccountOverlay").classList.add("hi
 $("deleteAccountPhrase").addEventListener("input",()=>{$("confirmDeleteAccount").disabled=$("deleteAccountPhrase").value.trim()!=="حذف حساب من"});
 $("confirmDeleteAccount").onclick=async()=>{if($("deleteAccountPhrase").value.trim()!=="حذف حساب من")return;const btn=$("confirmDeleteAccount");btn.disabled=true;btn.textContent="در حال حذف...";$("deleteAccountStatus").textContent="درخواست حذف امن حساب ارسال شد.";try{const {data,error}=await sb.functions.invoke("delete-my-account",{body:{confirmation:"DELETE_MY_CYRUS_ACCOUNT"}});if(error)throw error;if(!data?.success)throw new Error(data?.error||"حذف حساب تأیید نشد.");await sb.auth.signOut();user=null;profile=null;$("deleteAccountOverlay").classList.add("hidden");showAuth();note("حساب کاربری حذف شد.")}catch(err){$("deleteAccountStatus").textContent="حذف انجام نشد: "+(err.message||"خطای سرور");btn.disabled=false;btn.textContent="تأیید و حذف حساب"}};
 $("refreshMain").onclick=$("refresh").onclick; $("logoutMain").onclick=()=>$("logout").click();
+async function loadHeicConverter(){
+ if(window.heic2any)return window.heic2any;
+ await new Promise((resolve,reject)=>{const script=document.createElement("script");script.src="https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js";script.onload=resolve;script.onerror=()=>reject(new Error("تبدیل عکس HEIC در دسترس نیست؛ لطفاً عکس را با فرمت JPG یا PNG از گالری به اشتراک بگذار."));document.head.appendChild(script)});
+ if(!window.heic2any)throw new Error("ابزار تبدیل عکس HEIC بارگذاری نشد.");
+ return window.heic2any;
+}
+async function decodeAvatarFile(file){
+ const type=(file.type||"").toLowerCase(),name=(file.name||"").toLowerCase(),isHeic=/heic|heif/.test(type)||/\\.(heic|heif)$/.test(name);
+ let source=file;
+ if(isHeic){const convert=await loadHeicConverter();source=await convert({blob:file,toType:"image/jpeg",quality:0.9});if(Array.isArray(source))source=source[0];}
+ if(typeof createImageBitmap==="function"){try{return await createImageBitmap(source)}catch(_){}}
+ const url=URL.createObjectURL(source);
+ try{const img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error("مرورگر نتوانست این فرمت تصویر را باز کند. لطفاً تصویر دیگری انتخاب کن."));image.src=url});return {width:img.naturalWidth,height:img.naturalHeight,drawTarget:img,close(){}}}
+ finally{URL.revokeObjectURL(url)}
+}
 async function compressProfileAvatar(file){
- if(!file||!/^image\/(jpeg|png|webp)$/.test(file.type))throw new Error("فقط تصویر JPG، PNG یا WebP قابل انتخاب است.");
- if(file.size>10*1024*1024)throw new Error("حجم عکس اولیه نباید بیشتر از ۱۰ مگابایت باشد.");
- let bitmap;
- try{bitmap=await createImageBitmap(file)}catch(_){throw new Error("خواندن تصویر ممکن نشد؛ یک عکس JPG یا PNG دیگر انتخاب کن.")}
+ if(!file||(!/^image\\//i.test(file.type||"")&&!/\\.(jpe?g|png|webp|gif|bmp|avif|heic|heif|tiff?)$/i.test(file.name||"")))throw new Error("لطفاً یک فایل تصویری معتبر انتخاب کن.");
+ if(file.size>20*1024*1024)throw new Error("حجم عکس اولیه نباید بیشتر از ۲۰ مگابایت باشد.");
+ const bitmap=await decodeAvatarFile(file);
+ if(!bitmap.width||!bitmap.height)throw new Error("ابعاد تصویر قابل خواندن نیست.");
  const scale=Math.min(1,512/Math.max(bitmap.width,bitmap.height)),canvas=document.createElement("canvas");
  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
  const ctx=canvas.getContext("2d");if(!ctx)throw new Error("پردازش تصویر در این مرورگر پشتیبانی نمی‌شود.");
- ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
+ ctx.drawImage(bitmap.drawTarget||bitmap,0,0,canvas.width,canvas.height);bitmap.close?.();
  const blob=await new Promise(resolve=>canvas.toBlob(resolve,"image/webp",0.84));
- if(!blob)throw new Error("فشرده‌سازی تصویر ناموفق بود.");
+ if(!blob)throw new Error("مرورگر نتوانست عکس را به فرمت قابل ذخیره تبدیل کند.");
  if(blob.size>5*1024*1024)throw new Error("حجم عکس پس از فشرده‌سازی هنوز زیاد است.");
  return {blob,ext:blob.type==="image/webp"?"webp":blob.type==="image/png"?"png":"jpg",mime:blob.type||"image/jpeg"};
 }
@@ -901,7 +916,7 @@ $("chooseProfileAvatar").onclick=()=>$("profileAvatarFile").click();
 $("profileAvatarFile").onchange=()=>{
  const file=$("profileAvatarFile").files?.[0];if(!file)return;
  if(!/^image\/(jpeg|png|webp)$/.test(file.type)){note("فقط عکس JPG، PNG یا WebP انتخاب کن.",true);$("profileAvatarFile").value="";return}
- if(file.size>10*1024*1024){note("حجم عکس اولیه نباید بیشتر از ۱۰ مگابایت باشد.",true);$("profileAvatarFile").value="";return}
+ if(file.size>20*1024*1024){note("حجم عکس اولیه نباید بیشتر از ۲۰ مگابایت باشد.",true);$("profileAvatarFile").value="";return}
  pendingProfileAvatarFile=file;if(profileAvatarPreviewUrl)URL.revokeObjectURL(profileAvatarPreviewUrl);
  profileAvatarPreviewUrl=URL.createObjectURL(file);renderAccountAvatar();note("پیش‌نمایش عکس آماده شد؛ برای ثبت نهایی «ذخیره تغییرات پروفایل» را بزن.");
 };
